@@ -1,0 +1,41 @@
+{
+  "name": "claudekit-terminal",
+  "version": "0.3.5",
+  "description": "Your Claude limits, chats and prompts in the terminal: a status line for Claude Code, usage and week, prompt packs and /ck- commands free; all-time search and export, backup, notify, replies left and fork with ClaudeKit Pro. One command sets it up. Zero dependencies; anonymous usage counts you can turn off.",
+  "type": "module",
+  "bin": {
+    "claudekit-terminal": "bin/claudekit-terminal.js"
+  },
+  "exports": {
+    ".": "./lib/statusline.js",
+    "./cli": "./lib/cli.js"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "terminal",
+    "statusline",
+    "usage-limits",
+    "anthropic",
+    "cli"
+  ],
+  "homepage": "https://claudekit.app/terminal?utm_source=npm&utm_medium=terminal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avishshah11/claudekit-terminal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/avishshah11/claudekit-terminal/issues"
+  },
+  "license": "MIT"
+}

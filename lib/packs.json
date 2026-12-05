@@ -1,0 +1,205 @@
+{
+  "limitSaver": {
+    "name": "Limit Saver",
+    "prompts": [
+      {
+        "name": "Handoff brief",
+        "text": "Before I switch chats, write a handoff brief that someone with no context could pick up cold.\nInclude:\n1. The goal, in one or two sentences\n2. Decisions made so far, and why\n3. What's done\n4. What's left, in order\n5. Key facts, constraints, names, numbers, and any code we settled on\n6. Anything I said I don't want\nBe complete but brief, and use headings.",
+        "why": "Run it at about 90%. At 100% you can't ask for anything, and a new chat with this brief costs far less than the long one."
+      },
+      {
+        "name": "Compress and restart",
+        "text": "This chat is getting long. Write a restart prompt I can paste into a new chat: the goal, decisions so far, the current state, open questions, and the exact next step. Under 300 words. Leave out anything we've settled and won't revisit.",
+        "why": "Claude re-reads the whole chat for every reply, so message 50 costs about 10x message 5. Restarting short resets that cost."
+      },
+      {
+        "name": "Plan before building",
+        "text": "Before writing anything, give me a numbered plan (at most 7 steps) and the questions you need answered. Wait for my OK before you start.",
+        "why": "A wrong first draft is the most expensive message in a chat. Agreeing on the plan first is cheap."
+      },
+      {
+        "name": "Short answers mode",
+        "text": "For the rest of this chat: answer in under 120 words unless I ask for more. No preamble, no recap, no closing summary.",
+        "why": "Long answers become long history that every later message pays for."
+      },
+      {
+        "name": "Only what changed",
+        "text": "When you change code or text from earlier in this chat, show only the changed parts, with enough surrounding lines to place them. Don't repeat unchanged sections.",
+        "why": "Re-printing a whole file to change three lines doubles the chat's length for nothing."
+      }
+    ]
+  },
+  "packs": [
+    {
+      "id": "developers",
+      "name": "Developers & Claude Code",
+      "audience": "for code review, debugging, tests and Claude Code sessions",
+      "prompts": [
+        {
+          "name": "Review a diff",
+          "text": "Review this diff as the engineer who will maintain it. List only real problems: bugs, edge cases, race conditions, security issues and missing error handling, each with the line, why it's a problem, and a fix. Skip style and naming. If it's fine, say so in one line.\n\n[paste the diff]",
+          "why": "Telling Claude to skip style keeps the review short and about what breaks."
+        },
+        {
+          "name": "Find the root cause",
+          "text": "Here's a bug and what I've tried. Don't jump to a fix. First list the 3 most likely root causes, ranked, what evidence would confirm or rule out each, and the single fastest check to run first.\n\nBug: [describe it]\nError or logs: [paste]\nAlready tried: [list]",
+          "why": "Ranking causes before fixing stops the guess-patch-retry loop that eats a session."
+        },
+        {
+          "name": "Tests first",
+          "text": "Write tests for [function or module] before I change it. Cover the normal case, edge cases (empty, huge and malformed input) and this bug: [describe it]. Use [test framework]. Tests only, no implementation yet.",
+          "why": "Tests written first pin down the behaviour, so the fix can't quietly change it."
+        },
+        {
+          "name": "Explain unfamiliar code",
+          "text": "Explain this code to someone joining the team tomorrow: what it does in 2 sentences, the data flow step by step, anything surprising or fragile, and what would break if I changed [part].\n\n[paste the code]",
+          "why": "Asking what would break turns a summary into something you can act on."
+        },
+        {
+          "name": "Refactor without changing behaviour",
+          "text": "Refactor this for readability without changing behaviour. Keep the public interface identical. Work in small steps, and after each one say why the behaviour is unchanged.\n\n[paste the code]",
+          "why": "Small, justified steps are easy to review and easy to undo."
+        },
+        {
+          "name": "Claude Code: scope the session",
+          "text": "Before you touch any files: read [paths], then tell me in under 10 lines what you'll change, in which files, and what you won't touch. Wait for my OK. Keep all changes inside [directory].",
+          "why": "Claude Code shares your usage limit with claude.ai. A scoped session doesn't wander through the repo on your budget."
+        },
+        {
+          "name": "Claude Code: write CLAUDE.md",
+          "text": "Look at this repository and draft a CLAUDE.md: the exact commands to build, test and lint, the architecture in 5 lines, conventions a new contributor would get wrong, and anything never to touch. Under 60 lines.",
+          "why": "Claude Code reads CLAUDE.md at the start of every session, so it stops re-learning the repo each time."
+        },
+        {
+          "name": "Find the bottleneck",
+          "text": "This [function or endpoint] is slow. From the code and these timings, name the likely bottleneck, estimate its complexity, and propose the smallest change that would make the biggest difference. Show the complexity before and after.\n\n[paste the code]\n[paste the timings]",
+          "why": "Asking for the smallest change avoids a rewrite you didn't need."
+        },
+        {
+          "name": "Commit message",
+          "text": "Write a commit message for this diff: a subject under 60 characters in the imperative, then a short body that says why, not what.\n\n[paste the diff]",
+          "why": "The diff already shows what changed; the why is what reviewers need."
+        },
+        {
+          "name": "Choose between two approaches",
+          "text": "I need to choose between [approach A] and [approach B] for [problem]. Compare them on complexity, failure modes, performance at [scale] and how hard each is to undo later. Recommend one, and say what would change your mind.",
+          "why": "\"What would change your mind\" makes Claude name its assumptions so you can check them."
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "AI agent builders",
+      "audience": "for system prompts, tools, evals and debugging agent runs",
+      "prompts": [
+        {
+          "name": "Write a system prompt",
+          "text": "Write a system prompt for an agent that [does the job]. Cover its role in one sentence, what good output looks like, the tools it has and when to use each, when to stop, what to do when unsure (ask or assume), and 2 things it must never do. Write it as clear prose instructions, not a list of rules in capitals.",
+          "why": "Claude follows explained instructions better than shouted rules, so prose with reasons beats MUST and NEVER."
+        },
+        {
+          "name": "Design the tools",
+          "text": "Design the tools for an agent that [does the job]. For each tool: a name, a description that says exactly when to use it and when not to, the input schema with types, and an example call. Use the fewest tools that cover the job.",
+          "why": "The tool description is the model's only guide to when to call it. Vague descriptions cause most wrong tool calls."
+        },
+        {
+          "name": "Debug a failed run",
+          "text": "Here's a transcript where my agent failed at [goal]. Find the first step where it went wrong, explain why the model made that choice (unclear instruction, missing tool, misleading tool output?), and propose the smallest prompt or tool change that would have prevented it.\n\n[paste the transcript]",
+          "why": "The first wrong step is the root cause; everything after it is fallout."
+        },
+        {
+          "name": "Write an eval set",
+          "text": "Write 15 test cases for an agent that [does the job]: 8 typical requests, 4 edge cases, and 3 it should refuse or hand to a human. For each: the input, what a correct result looks like, and how to grade it automatically.",
+          "why": "Without a fixed test set, every prompt change is a guess."
+        },
+        {
+          "name": "Grading rubric for an LLM judge",
+          "text": "Write a rubric for grading [type of output] from my agent: 4 criteria, each scored 1 to 3, with a concrete example of a 1 and a 3. Then write the exact prompt a model should use to grade one output against this rubric and return JSON.",
+          "why": "Examples of a 1 and a 3 keep a model grader consistent from run to run."
+        },
+        {
+          "name": "Fix a prompt from bad outputs",
+          "text": "Here's my prompt and 3 outputs I didn't like. For each, explain what in the prompt caused it. Then rewrite the prompt by fixing the underlying instruction, not by adding a rule per failure.\n\n[paste the prompt]\n[paste the outputs]",
+          "why": "A rule per failure piles up until the prompt contradicts itself."
+        },
+        {
+          "name": "Plan a multi-step agent",
+          "text": "Break [goal] into the steps an agent would take. For each: the input it needs, the tool or model call, how it knows the step worked, and what to do if it fails. Mark which steps can run in parallel.",
+          "why": "Success checks per step are what let an agent recover instead of carrying on wrong."
+        },
+        {
+          "name": "Guardrails review",
+          "text": "Review this agent design for ways it could go wrong: actions that are hard to undo, data it could leak, instructions inside tool results it might follow, and loops it could get stuck in. Suggest a guardrail for each.\n\n[describe or paste the design]",
+          "why": "Instructions hidden in web pages or files are the risk agents most often miss."
+        },
+        {
+          "name": "Turn a manual task into an agent spec",
+          "text": "I do this task by hand: [describe the steps]. Turn it into an agent spec: the goal, inputs, tools needed, the steps, where a human should approve, and how we'd know it worked.",
+          "why": "Writing down where a human approves keeps the agent from acting where it shouldn't."
+        },
+        {
+          "name": "Summarize a long agent trace",
+          "text": "Summarize this agent run for a teammate: the goal, what it did in order (one line per step), what worked, where it struggled, and the final state. Under 200 words.\n\n[paste the trace]",
+          "why": "Long traces burn context. A 200-word summary is enough to pick the work up in a fresh chat."
+        }
+      ]
+    },
+    {
+      "id": "marketing",
+      "name": "Marketing",
+      "audience": "for positioning, ads, landing pages, research and email",
+      "prompts": [
+        {
+          "name": "Positioning from customer reviews",
+          "text": "Here are customer reviews. Group them by the job the customer hired us for, quote their exact words, and write 3 positioning lines in their language, not ours.\n\n[paste 10 to 30 reviews]",
+          "why": "Customers' own words convert better than the words we use about ourselves."
+        },
+        {
+          "name": "Ad headlines with real variety",
+          "text": "Write 10 ad headlines for [product] aimed at [audience] who [have this problem]. Use 5 angles, 2 headlines each: pain, outcome, proof, curiosity and comparison. Under 40 characters. No exclamation marks, and none of \"unlock\", \"elevate\" or \"game-changer\".",
+          "why": "Naming the angles forces real variety instead of 10 rewordings of one idea."
+        },
+        {
+          "name": "Landing page critique",
+          "text": "Critique this landing page as a skeptical first-time visitor from [audience]. In order: what you think it is after 5 seconds, what's unclear, what would make you leave, and the 3 changes most likely to raise sign-ups. Quote the exact lines you'd change.\n\n[paste the page copy]",
+          "why": "The 5-second read is what most visitors get, so it comes first."
+        },
+        {
+          "name": "Customer interview synthesis",
+          "text": "Here are notes from [number] customer interviews. Find the problems people raised without being asked, how often each came up, and their exact words. Keep what they said apart from what they did. End with the 3 insights that should change our messaging.\n\n[paste the notes]",
+          "why": "Problems raised unprompted are the real ones; answers to leading questions aren't."
+        },
+        {
+          "name": "SEO content brief",
+          "text": "Write a content brief for the search \"[keyword]\": who is searching and why, what the top results all cover, what they all miss, a title under 60 characters, an outline with H2s phrased as questions, and the one thing the page must answer in its first 2 sentences.",
+          "why": "What the top results all miss is how a new page earns a place among them."
+        },
+        {
+          "name": "Onboarding email sequence",
+          "text": "Write a 4-email sequence for [product] for people who signed up but haven't [done the key action]. Each email has one goal, a subject under 45 characters, under 120 words and one link. Send on days 0, 2, 5 and 9.",
+          "why": "One goal and one link per email is what gets clicks."
+        },
+        {
+          "name": "Competitor teardown",
+          "text": "Compare our positioning with these competitors. For each: who they target, their main promise, their proof and their price anchor. Then name the gap none of them own that we could.\n\n[paste our copy]\n[paste each competitor's homepage copy]",
+          "why": "Finding the unowned gap beats copying the leader's promise."
+        },
+        {
+          "name": "Rewrite in customer language",
+          "text": "Rewrite this copy using the words our customers use. Here are quotes from reviews and support tickets. Keep the claims the same, swap our jargon for their phrases, and mark every change.\n\n[paste the copy]\n[paste the quotes]",
+          "why": "Marked changes make it quick to review and keep claims accurate."
+        },
+        {
+          "name": "One idea, three formats",
+          "text": "Turn this idea into: 1 LinkedIn post (under 150 words, opening with a specific claim), 1 X thread (5 posts, the first one standing alone) and 3 short hooks for video. Same facts in all, no hashtags.\n\n[the idea]",
+          "why": "One idea in three formats keeps your story consistent and saves three separate chats."
+        },
+        {
+          "name": "Campaign post-mortem",
+          "text": "Here are the results of [campaign]: [numbers]. Tell me what likely worked and what didn't, which differences are too small to trust, and the one test to run next, with a clear success threshold.",
+          "why": "Calling out differences that are too small to trust stops you acting on noise."
+        }
+      ]
+    }
+  ]
+}
