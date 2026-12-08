@@ -27,7 +27,11 @@
     "statusline",
     "usage-limits",
     "anthropic",
-    "cli"
+    "cli",
+    "claude-usage-tracker",
+    "usage-tracker",
+    "claude-code-statusline",
+    "rate-limits"
   ],
   "homepage": "https://claudekit.app/terminal?utm_source=npm&utm_medium=terminal",
   "repository": {
