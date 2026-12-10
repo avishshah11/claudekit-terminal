@@ -369,3 +369,43 @@ test('Windows: the toast script runs in Windows PowerShell', { skip: process.pla
   const script = windowsToastScript('ClaudeKit test', "CI's toast check");
   execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], { stdio: 'pipe', timeout: 60_000 });
 });
+
+test('0.3 setups that updated themselves hear about the new alerts once: in a command, and for an hour on the status line', async () => {
+  const { env } = tempHome();
+  freeHome(env, { noticeShown: { telemetry: true, site: true } });
+  await run(['setup'], fakeIo(env, { now: NOW }).io);
+  const s = settingsOf(env);
+  delete s.hooks.Stop;
+  delete s.hooks.Notification;
+  writeFileSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), JSON.stringify(s));
+  const t = terminalOf(env);
+  t.noticeShown = { telemetry: true, site: true };
+  writeFileSync(join(env.CLAUDEKIT_HOME, 'terminal.json'), JSON.stringify(t));
+  // A hook never uses it up.
+  const hook = fakeIo(env, { now: NOW, stdin: JSON.stringify({ error: 'other' }) });
+  await run(['notify', '--hook'], hook.io);
+  assert.deepEqual(hook.err, []);
+  // The status line: for its first hour.
+  const lio = fakeIo(env, { now: NOW }).io;
+  const NEWS = 'New in 0.4: a desktop alert when Claude finishes or needs you. Turn it on: claudekit-terminal alerts on';
+  assert.ok(statusLineFor(lineInput(20), ['--no-color', '--line', 'full'], lio).endsWith(NEWS));
+  const later = fakeIo(env, { now: NOW + 30 * 60_000 }).io;
+  assert.ok(statusLineFor(lineInput(20), ['--no-color', '--line', 'full'], later).endsWith(NEWS));
+  const gone = fakeIo(env, { now: NOW + 61 * 60_000 }).io;
+  assert.ok(!statusLineFor(lineInput(20), ['--no-color', '--line', 'full'], gone).includes('New in 0.4'));
+  // A command: once.
+  let f = fakeIo(env, { now: NOW });
+  await run(['week'], f.io);
+  assert.deepEqual(f.err, [NEWS]);
+  f = fakeIo(env, { now: NOW });
+  await run(['week'], f.io);
+  assert.deepEqual(f.err, []);
+  // Set up with 0.4 (hooks there): never shown.
+  const fresh = tempHome().env;
+  freeHome(fresh, { noticeShown: { telemetry: true, site: true } });
+  await run(['setup'], fakeIo(fresh, { now: NOW }).io);
+  const ff = fakeIo(fresh, { now: NOW });
+  await run(['week'], ff.io);
+  assert.deepEqual(ff.err, []);
+  assert.ok(!statusLineFor(lineInput(20), ['--no-color', '--line', 'full'], fakeIo(fresh, { now: NOW }).io).includes('New in 0.4'));
+});

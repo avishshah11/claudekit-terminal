@@ -197,7 +197,7 @@ test('setup ends with an instant report from the chats already on this computer 
   writeChat(env, { id: 'b2', folder: '-work-api' });
   const f = fakeIo(env);
   assert.equal(await run(['setup'], f.io), 0);
-  assert.match(f.text(), /\nOn this computer:\n  chats   2 on this computer\n/);
+  assert.match(f.text(), /\nOn this computer:\n  chats   2\n/);
   assert.doesNotMatch(f.text(), /5-hour|Your Claude week so far/);
   assert.match(f.text(), /Your limits show in Claude Code's status line after its first reply\./);
 });
