@@ -175,3 +175,17 @@ test('`line` sets the layout the status line uses; --line overrides it; COLUMNS 
   const text = statusLineFor(weekData(41), ['--no-color'], narrow);
   assert.ok(visibleWidth(text) <= 37, text);
 });
+
+test('usage says where the week is heading too: the run-out time, or the % at the reset', async () => {
+  const { saveState } = await import('../lib/state.js');
+  const { env } = tempHome();
+  grandfatherPro(env);
+  saveState({ v: 1, hits: [], days: [], readings: [{ t: NOW, s: 1, p: 1, m: 'opus', h: 30, hr: NOW + 2 * 3_600_000, w: 40, wr: NOW + 3 * DAY, c: 10 }] }, env);
+  let fio = fakeIo(env, { now: NOW });
+  await run(['usage'], fio.io);
+  assert.match(fio.text(), /At this pace: ~70% at the reset/);
+  saveState({ v: 1, hits: [], days: [], readings: [{ t: NOW, s: 1, p: 1, m: 'opus', h: 30, hr: NOW + 2 * 3_600_000, w: 80, wr: NOW + 3 * DAY, c: 10 }] }, env);
+  fio = fakeIo(env, { now: NOW });
+  await run(['usage'], fio.io);
+  assert.match(fio.text(), /At this pace: runs out \w{3} /);
+});

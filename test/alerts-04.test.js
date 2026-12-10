@@ -71,6 +71,14 @@ test('no double alerts: an idle minute after a "finished" alert stays quiet; bur
   assert.doesNotMatch(kept, /sess-1|p-1|shop|work/);
 });
 
+test('only where someone is watching: the terminal and VS Code, never claude -p scripts, the SDK or CI', () => {
+  for (const entrypoint of [undefined, '', 'cli', 'claude-vscode']) assert.equal(hookAlert(stop(), { ...base, entrypoint }).kind, 'finished', String(entrypoint));
+  for (const entrypoint of ['sdk-cli', 'sdk-ts', 'sdk-py', 'claude-code-github-action', 'claude-desktop', 'mcp']) {
+    assert.equal(hookAlert(stop(), { ...base, entrypoint }).why, 'unattended', entrypoint);
+    assert.equal(hookAlert(note('permission_prompt'), { ...base, entrypoint }).kind, null, entrypoint);
+  }
+});
+
 test('quiet mode and off: no finished or needs-you alerts; settings read safely', () => {
   assert.equal(hookAlert(stop(), { ...base, mode: 'quiet' }).kind, null);
   assert.equal(hookAlert(note('permission_prompt'), { ...base, mode: 'off' }).kind, null);
@@ -129,6 +137,10 @@ test('alerts --hook: one desktop alert, no notices, no counts, always exit 0', a
   const quick = fakeIo(env, { now: NOW, stdin: stopInput(env, { promptAgoMs: 4_000 }) });
   assert.equal(await run(['alerts', '--hook'], quick.io), 0);
   assert.deepEqual(quick.notified, []);
+  // From `claude -p` (CLAUDE_CODE_ENTRYPOINT=sdk-cli): nothing.
+  const headless = fakeIo({ ...env, CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }, { now: NOW, stdin: stopInput(env, { promptAgoMs: 600_000 }) });
+  assert.equal(await run(['alerts', '--hook'], headless.io), 0);
+  assert.deepEqual(headless.notified, []);
   // Garbage in: still 0, no alert.
   const bad = fakeIo(env, { now: NOW, stdin: 'not json' });
   assert.equal(await run(['alerts', '--hook'], bad.io), 0);

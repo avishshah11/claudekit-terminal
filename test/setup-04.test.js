@@ -321,6 +321,36 @@ test('plugin: after `remove`, it does not set ClaudeKit up again (reinstalling t
   assert.ok(settingsOf(env).statusLine);
 });
 
+test('plugin: set up with npx first, then removed: the plugin respects that too', async () => {
+  const { env, root } = tempHome();
+  freeHome(env);
+  await run(['setup'], fakeIo(env, { now: NOW }).io);
+  const penv = { ...env, CLAUDE_PLUGIN_DATA: join(root, 'd') };
+  const quiet = pluginIo(penv);
+  assert.equal(await run(['__plugin-start'], quiet.io), 0);
+  assert.deepEqual(quiet.out, []);
+  assert.ok(existsSync(join(root, 'd', 'setup.json')), 'remembers it saw ClaudeKit set up');
+  const r = fakeIo(env, { now: NOW });
+  r.io.ask = async () => '';
+  await run(['remove'], r.io);
+  const after = pluginIo(penv);
+  await run(['__plugin-start'], after.io);
+  assert.equal(settingsOf(env).statusLine, undefined);
+});
+
+test('plugin: a newer plugin refreshes setup\'s own copy', async () => {
+  const { env, root } = tempHome();
+  const penv = { ...env, CLAUDE_PLUGIN_DATA: join(root, 'd') };
+  await run(['__plugin-start'], pluginIo(penv).io);
+  writeFileSync(join(env.CLAUDEKIT_HOME, 'app', 'package.json'), JSON.stringify({ version: '0.3.5' }));
+  const f = pluginIo(penv);
+  let copied = 0;
+  f.io.installApp = () => (copied += 1);
+  await run(['__plugin-start'], f.io);
+  assert.equal(copied, 1);
+  assert.deepEqual(f.out, []);
+});
+
 test('plugin: never in Claude Code\'s way: a broken settings.json gives a message and exit 0', async () => {
   const { env, root } = tempHome();
   mkdirSync(env.CLAUDE_CONFIG_DIR, { recursive: true });
