@@ -23,6 +23,8 @@ const env = {
   CLAUDEKIT_HOME: join(home, '.claudekit'),
   CLAUDEKIT_API: 'http://127.0.0.1:9',
   CLAUDEKIT_NO_UPDATE: '1',
+  // As the Claude Code CLI sets it for its hooks (alerts are only for people at a terminal or in VS Code).
+  CLAUDE_CODE_ENTRYPOINT: 'cli',
 };
 delete env.CI; // counts are queued (never sent: the API address is dead), so the queue can be checked
 let failures = 0;
