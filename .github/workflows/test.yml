@@ -1,0 +1,41 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # Zero dependencies: nothing to install.
+      - run: node --test
+        env:
+          # Never production, whatever a test does.
+          CLAUDEKIT_API: http://127.0.0.1:9
+          DO_NOT_TRACK: '1'
+
+  # A real run on Windows: setup in a scratch home, the status line, a hook, the toast and remove,
+  # through the same commands Claude Code runs (no Claude Code, no login).
+  windows-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Smoke run
+        shell: pwsh
+        env:
+          CLAUDEKIT_API: http://127.0.0.1:9
+          CLAUDEKIT_NO_UPDATE: '1'
+        run: node scripts/smoke.mjs

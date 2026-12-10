@@ -251,7 +251,7 @@ test('the bare command offers setup when ClaudeKit is not set up yet (npx claude
   f.io.ask = async (q) => (asked.push(q), '');
   assert.equal(await run([], f.io), 0);
   assert.match(asked[0], /Set up ClaudeKit in Claude Code now\?.*\[Y\/n\]/);
-  assert.match(f.text(), /ClaudeKit for the terminal is set up\./);
+  assert.match(f.text(), /^ClaudeKit is set up\./);
   const saved = JSON.parse(readFileSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), 'utf8'));
   assert.match(saved.statusLine.command, /claudekit-terminal/);
 

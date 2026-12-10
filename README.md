@@ -1,34 +1,59 @@
 # ClaudeKit for the terminal
 
-Your Claude limits, chats and prompts in the terminal. One command sets it up.
+Your Claude Code limits, alerts and chat history in one free command.
 
 ```
-Opus 5.5 · ctx 45% │ 5h 62% +3% · resets 3:10 PM · out ~2:40 PM · ~6 replies left │ week 41% · Thu 9:00 AM · ~13%/day
+Opus 5.5 · ctx 45% │ 5h 71% +3% · resets 3:10 PM · out ~2:40 PM │ week 41% · Thu 9:00 AM · ~13%/day
 ```
+
+**In Claude Code:**
+
+```
+/plugin install claudekit --marketplace avishshah11/claudekit-terminal
+```
+
+**Or in any terminal:**
 
 ```bash
 npx claudekit-terminal setup
 ```
 
-That's it. Open Claude Code: your limits show after its first reply. Undo it all with `npx claudekit-terminal remove`.
+Your limits show in Claude Code's status line after its first reply. Undo it all with `npx claudekit-terminal remove`.
 
-Open source (MIT) on [GitHub](https://github.com/avishshah11/claudekit-terminal). No account, zero dependencies, Node.js 18 or newer. It's the terminal side of the [ClaudeKit browser extension](https://claudekit.app/get?utm_source=terminal&utm_medium=readme), with the same features wherever a terminal can. Seeing your limits is free; acting on them is **ClaudeKit Pro**, one licence for the terminal and the browser.
+- **Know where you stand.** Your 5-hour and weekly limits, when each resets, what this prompt cost, a daily budget, and when you'll run out at your pace. The numbers come from Claude Code itself: ClaudeKit never reads your Claude login.
+- **Get told, not surprised.** A desktop alert when Claude finishes or needs you, and at 70% and 90% of a limit, on macOS, Windows and Linux.
+- **Never lose a chat.** Claude Code deletes chats after 30 days without a word. ClaudeKit warns you first, and lets you search, export and back them up as Markdown.
+- **Carry the work on.** `/ck-handoff` saves a Handoff Brief before a limit cuts you off, and `/ck-recall` brings what past chats said into this one.
 
-Sends anonymous usage counts (never your chats or code); turn it off with `claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. The Pro licence is checked offline. It updates itself from npm, taking a new version only after it has been out 3 days (off: `CLAUDEKIT_NO_UPDATE=1`).
+Open source (MIT). No account, zero dependencies, Node.js 18 or newer. It's the terminal side of the [ClaudeKit browser extension](https://claudekit.app/get?utm_source=github&utm_medium=readme), and one Pro licence covers both.
+
+Sends anonymous usage counts (never your chats or code); turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. See [Privacy](#privacy).
+
+## How it compares
+
+| Tool | Best at | ClaudeKit |
+| --- | --- | --- |
+| ccusage | Cost reports from local logs, across many agent CLIs | Shows Claude's own limit %, reset times and run-out time in the status line, plus chat search and backup |
+| ccstatusline | A highly customisable status line (it reads Claude's usage API with your Claude login) | Limits and forecasts without reading your login, plus alerts and your chat history |
+| claude-hud | A plugin status line with tools, agents and todos | Limits, run-out time, daily budget and alerts, with search and backup of past chats |
+| claude-mem | Memory for Claude across sessions | Search, export and backup of Claude Code's own chats, plus your limits and alerts in one setup |
+
+Use them together if you like: `setup --chain` keeps your own status line and adds ClaudeKit's below it.
 
 ## Free and Pro
 
 | Free | ClaudeKit Pro |
 | --- | --- |
 | The status line: model, context, 5-hour and weekly use with resets, what a prompt cost, the daily budget, the "use it" nudge, the near-limit hint | The run-out time from 20% used, and replies left (status line and `usage`) |
-| The run-out time once a limit is 70% used | "Claude is back": a notification the moment your limit resets, set by itself when a limit stops Claude, even with the terminal closed |
+| The 5-hour and weekly run-out times once a limit is 70% used | The run-out times from 20% used |
+| Desktop alerts when Claude finishes or needs you, and at 70% and 90% of a limit | "Claude is back": a notification the moment your limit resets, even after you've left the terminal. Set by itself when a limit stops Claude. Replies left in the 90% alert |
 | A warning before Claude Code deletes your chats | `backup` (and `--auto`) to keep them |
 | `search`, `export` and `/ck-recall` of chats from the last 7 days | `search`, `export` and `/ck-recall` of every chat, `export --format json` and `--turns` |
 | `usage`, `week`, `map`, `tokens`, `pins`, `brief`, `prompts` and the prompt packs | `fork`, `reference`, `brief --start` and `brief --to codex` |
 | `/ck-handoff`, `/ck-optimize`, `/ck-pin` and every `/ck-` prompt | Everything Pro in the browser extension, with the same licence |
 
 - **Get Pro:** `claudekit-terminal pro` shows the price and opens a checkout in your browser. The key arrives by itself; if you close the terminal first, run `claudekit-terminal pro check` later. Add `monthly` for monthly.
-- **Already have Pro in the extension?** Open its popup, choose "Use Pro in your terminal", copy the key, then run `claudekit-terminal activate <key>`. A trial key works too.
+- **Already have Pro in the extension?** Open its popup, choose "Use Pro in your terminal", copy the command, and run it: `npx claudekit-terminal setup --key <key>` sets everything up and turns Pro on in one go (already set up? it just turns Pro on). A trial key works too.
 - **On a team plan?** Run `claudekit-terminal activate CK-TEAM-XXXX-XXXX-XXXX` with the code your team's admin sent you.
 - Keys are checked on your computer and renew by themselves while your Pro does. `claudekit-terminal license` shows what you have.
 - **Used ClaudeKit in the terminal before 0.3.0?** Everything stays free for you until Jan 31, 2027.
@@ -36,17 +61,20 @@ Sends anonymous usage counts (never your chats or code); turn it off with `claud
 ## Setup commands
 
 ```bash
-npx claudekit-terminal setup                                      # status line + /ck- commands
+npx claudekit-terminal setup                                      # status line, alerts and /ck- commands
+npx claudekit-terminal setup --key <key>                          # the same, and Pro on with a key from the ClaudeKit popup
 npx claudekit-terminal setup --packs developers,agents,marketing  # more prompt packs
 npx claudekit-terminal setup --no-packs                           # only the ClaudeKit commands
 npx claudekit-terminal setup --auto-backup                        # back up chats after every session (Pro)
 npx claudekit-terminal setup --chain                              # keep your own status line, ClaudeKit's below it
 npx claudekit-terminal setup --force                              # replace a status line you already have
-npx claudekit-terminal setup --no-alert                           # without the "Claude is back" hook
+npx claudekit-terminal setup --no-alert                           # without alerts or their hooks
 npx claudekit-terminal remove                                     # undo it all, your old status line comes back
 ```
 
 Setup keeps its own copy in `~/.claudekit/app` (fast, no global install), saves your old settings as `settings.json.claudekit-backup`, and never touches a `ck-` command you made yourself.
+
+**As a Claude Code plugin** (Claude Code 2.1.275 or newer): `/plugin install claudekit --marketplace avishshah11/claudekit-terminal`. It sets ClaudeKit up the first time Claude Code starts with it, keeping a status line you already have (ClaudeKit's goes below it), and says what it did. If you later run `remove`, the plugin won't set it up again; `/plugin uninstall claudekit` takes the plugin out too.
 
 ## The status line
 
@@ -59,12 +87,19 @@ Setup keeps its own copy in `~/.claudekit/app` (fast, no global install), saves 
 | `out ~2:40 PM` | When you run out at your pace over the last hour: from 70% used, or from 20% with Pro |
 | `~6 replies left` | Pro: about how many prompts are left at your pace on this model (from 50% used) |
 | `week 41% · Thu 9:00 AM · ~13%/day` | Your weekly limit, when it resets, and a daily budget |
+| `out ~Thu 4 PM` | When your weekly limit runs out at your pace this week: from 70% used, or from 20% with Pro. `~78% at reset` if it won't |
 | `use it: resets in 10h` | In the last day before the weekly reset with 25% or more left: unused limit doesn't roll over |
 | `spend 63% of $500` | A spend limit, when your plan has one |
 | `near limit: /ck-handoff` | At 90%: save your context before you're cut off |
 | `Claude Code deletes 2 chats ≤3d` | Claude Code deletes chats older than `cleanupPeriodDays` (30 days by default) without a word. This says when some are due within 3 days and aren't in your backup, for an hour, once a day at most. `usage` says it too, once a day |
 
 Limits show for Claude Pro, Max and Ultra plans, after the first reply in a session. With an API key you see the model and context only.
+
+**Layouts** (`claudekit-terminal line <name>`):
+
+- `compact` (the default): everything that fits your window. Parts drop from the right as it narrows, so the line never wraps; your limits always stay.
+- `full`: everything, even if it wraps to a second row.
+- `limits`: only your 5-hour and weekly limits.
 
 Options: `--no-color` (or `NO_COLOR`), and `--no-history` (or `CLAUDEKIT_NO_HISTORY=1`) to keep no numbers. Without the numbers, the forecast, prompt cost and replies left can't be worked out.
 
@@ -88,7 +123,9 @@ Run them as `claudekit-terminal <command>` (or `npx claudekit-terminal <command>
 
 - `usage`: every limit with bars and reset times, what your last prompt and this chat cost, cost per model, days without a limit, and when you'll run out once a limit is 70% used. With Pro, the run-out time shows from 20%, plus replies left.
 - `week`: your Claude week, with weekly % used, busiest day, days active, limit hits, and a by-day chart.
-- `notify` (Pro): a desktop notification the moment Claude is back after a limit, weekly resets too (macOS and Linux; Windows not yet tested). Setup adds a Claude Code hook that sets it by itself when a limit stops Claude, and it waits in the background, so you can close the terminal. If your computer was asleep at the reset, it comes within about 5 minutes of waking; after a restart, the next time Claude Code shows the status line. `--cancel` stops it, `--wait` waits in this terminal instead, `--test` sends one now.
+- `alerts`: desktop alerts on macOS, Windows and Linux (`notify-send`), free. "Claude finished" with the project name, for replies that take 30 seconds or more (`alerts after <seconds>` changes it; 0 for every reply). "Claude needs you" when Claude asks for a permission or an answer, or has waited a minute for you. And at 70% and 90% of your 5-hour or weekly limit, with when you'll run out or when it resets. `alerts quiet` stops the finished and needs-you alerts until you turn them back on (`alerts on`); `alerts off` stops them all; `alerts test` sends one now.
+- `line`: the status line's layout: `compact`, `full` or `limits`.
+- `notify` (Pro): "Claude is back", a desktop notification the moment your limit resets, even after you've left the terminal; weekly resets too. Setup adds a Claude Code hook that sets it by itself when a limit stops Claude, and it waits in the background, so you can close the terminal. If your computer was asleep at the reset, it comes within about 5 minutes of waking; after a restart, the next time Claude Code shows the status line. `--cancel` stops it, `--wait` waits in this terminal instead, `--test` sends one now.
 
 **Your chats.** Claude Code keeps every chat in `~/.claude/projects` and deletes them after 30 days by default. These commands read those files and never change them.
 
@@ -116,6 +153,8 @@ Run them as `claudekit-terminal <command>` (or `npx claudekit-terminal <command>
 - It reads the JSON Claude Code passes to the status line, and Claude Code's chat files on your computer when you run a chat command.
 - It keeps a few usage numbers in `~/.claudekit/usage.json`: readings for 8 days (percent used, reset times, when each reading was taken, the model family, and short numbers standing for the session and prompt), and one line per day for 90 days (that day's peak 5-hour and weekly %, and its limit hits). No chat text. It also keeps what you save (pins, briefs, references) and your Pro key.
 - **Anonymous usage counts.** It sends a random id for this terminal, the version, your OS family (macOS, Windows, Linux) and Node.js major version. For each command it sends the name, the names of the flags used (never their values), the exit code and how long it took. It also sends words like `pro_gate: notify` or `key_activated: paid`, and whether a key came from the extension. Once a day it sends whether your limits show (a paid Claude plan), whether you hit a limit, and a usage band. It never sends your chats, prompts, code, file paths, project or repo names, or your key. Counts go out about once an hour from a command you run; the status line never waits on the network. The server keeps the country Cloudflare reports, not your IP address.
+- It also sends where setup was started from, as one word like `site` or `extension`; a setup error as its step and kind, like `settings_perm`, never paths or messages; and, if you choose to say, one word for why you removed it.
+- The alerts read the hook's JSON from Claude Code and the end of that chat's file (to see when you sent the prompt). They keep short numbers and times in `~/.claudekit/alerts.json` so they don't alert twice. The project name in an alert stays on your computer.
 - Setups may appear on claudekit.app as "someone in <country> set it up", with no other detail. Weekly totals show there only once they're 50 or more.
 - Nothing is sent before you've seen the notice once in a command, so the status line alone never sends anything. Nothing at all is sent after `claudekit-terminal telemetry off`, with `DO_NOT_TRACK=1`, or in CI.
 - The Pro key is checked on your computer. The network is used to send those counts, to fetch or renew a key, and by `pro` to show the price. Once a day setup's copy asks npm which versions exist and updates itself, but only to a version that has been on npm for 3 days, never a new major version or a pre-release (npx checks its integrity); turn that off with `CLAUDEKIT_NO_UPDATE=1`.

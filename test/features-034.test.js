@@ -133,7 +133,7 @@ test('setup adds the StopFailure hook (in the background) and says what Pro gets
   assert.equal(await run(['setup'], f.io), 0);
   const hook = settings(env).hooks.StopFailure[0].hooks[0];
   assert.deepEqual(hook, { type: 'command', command: 'claudekit-terminal notify --hook', async: true, timeout: 30 });
-  assert.match(f.text(), /• "Claude is back" alert when a limit stops Claude: ClaudeKit Pro/);
+  assert.match(f.text(), /• "Claude is back" notification after you've left the terminal: ClaudeKit Pro/);
   // Again: still one.
   await run(['setup'], fakeIo(env).io);
   assert.equal(settings(env).hooks.StopFailure.length, 1);
@@ -190,16 +190,16 @@ test('setup keeps your own status line when you say yes, and shows ClaudeKit\'s 
   assert.match(n.text(), /To show ClaudeKit's below yours: claudekit-terminal setup --chain/);
 });
 
-test('setup ends with an instant report from the chats already on this computer', async () => {
+test('setup ends with an instant report from the chats already on this computer (no readings: chats only)', async () => {
   const { env } = tempHome();
   freeHome(env);
   writeChat(env, { id: 'a1', folder: '-work-shop' });
   writeChat(env, { id: 'b2', folder: '-work-api' });
   const f = fakeIo(env);
   assert.equal(await run(['setup'], f.io), 0);
-  assert.match(f.text(), /On this computer: 2 Claude Code chats in 2 projects, \d+ used in the last 7 days\./);
-  assert.match(f.text(), /Last 7 days: (\w{3} \d+ · ){6}\w{3} \d+/);
-  assert.match(f.text(), /Open Claude Code\. After its first reply/);
+  assert.match(f.text(), /\nOn this computer:\n  chats   2 on this computer\n/);
+  assert.doesNotMatch(f.text(), /5-hour|Your Claude week so far/);
+  assert.match(f.text(), /Your limits show in Claude Code's status line after its first reply\./);
 });
 
 test('recall brings matching turns from past chats, leaves out the chat in progress, and never fails', async () => {

@@ -1,0 +1,17 @@
+{
+  "description": "ClaudeKit sets itself up the first time Claude Code starts with the plugin (status line, alerts, /ck- commands), then stays quiet.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/claudekit-terminal.js\" __plugin-start",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
