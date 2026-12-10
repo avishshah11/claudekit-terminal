@@ -1,0 +1,13 @@
+{
+  "name": "claudekit",
+  "version": "0.4.0",
+  "description": "Your Claude limits, reset times and run-out time in the status line, desktop alerts when Claude finishes or a limit nears, and search and backup of your chats before Claude Code deletes them.",
+  "author": {
+    "name": "ClaudeKit",
+    "url": "https://claudekit.app"
+  },
+  "homepage": "https://claudekit.app/terminal",
+  "repository": "https://github.com/avishshah11/claudekit-terminal",
+  "license": "MIT",
+  "keywords": ["usage", "limits", "status line", "statusline", "rate limit", "reset", "notifications", "chat history", "backup", "export", "handoff"]
+}
