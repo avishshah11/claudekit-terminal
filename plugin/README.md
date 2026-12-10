@@ -20,7 +20,7 @@ Each one runs only when you type it. Setup needs Node.js 18 or newer.
 
 ## Privacy
 
-ClaudeKit runs on your computer and reads only what Claude Code passes to its status line and hooks, plus Claude Code's chat files on your computer (for search, export and alerts). It sends anonymous usage counts (never your chats, code, file paths or keys), and you can turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. Full details: [claudekit.app/privacy](https://claudekit.app/privacy).
+ClaudeKit runs on your computer and reads only what Claude Code passes to its status line and hooks, plus Claude Code's chat files on your computer (for search, export and alerts). It sends anonymous usage counts to api.claudekit.app (never your chats, code, file paths or keys), and you can turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. Setup downloads ClaudeKit from npm (registry.npmjs.org), and its copy asks npm once a day for a newer version (off: `CLAUDEKIT_NO_UPDATE=1`). Full details: [claudekit.app/privacy](https://claudekit.app/privacy).
 
 ClaudeKit is an independent project, not made by or affiliated with Anthropic.
 
