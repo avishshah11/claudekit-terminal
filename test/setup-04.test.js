@@ -282,7 +282,7 @@ test('plugin first use: sets up with no questions, through its own copy, and say
   assert.match(message, /sends anonymous usage counts/);
   assert.equal(terminalOf(env).noticeShown.telemetry, true);
   // Through setup's own copy, never the plugin's versioned folder.
-  assert.match(settingsOf(env).statusLine.command, /\.claudekit[\\/]app[\\/]bin[\\/]claudekit-terminal\.js" statusline$/);
+  assert.match(settingsOf(env).statusLine.command, /\.claudekit[\\/]+app[\\/]+bin[\\/]+claudekit-terminal\.js" statusline$/);
   assert.ok(settingsOf(env).hooks.Stop);
   const words = sentWords(f.fetched);
   assert.ok(words.includes('ref:plugin') && words.includes('setup:done'), words.join());

@@ -135,7 +135,7 @@ test('search, map, export, reference and fork', async () => {
   assert.match(f.text(), /^# Checkout/);
   f = fakeIo(env);
   await run(['reference', 'checkout'], f.io);
-  assert.match(f.text(), /type @.+references\/aaaa1111-checkout\.md/);
+  assert.match(f.text(), /type @.+references[\\/]aaaa1111-checkout\.md/);
   f = fakeIo(env);
   assert.equal(await run(['fork'], f.io), 0);
   assert.deepEqual(f.spawned[0].args, ['--resume', 'aaaa1111-x', '--fork-session']);
