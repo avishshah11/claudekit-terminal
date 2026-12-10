@@ -107,7 +107,7 @@ test('the first report: your Claude week so far from the readings here, and the 
   saveState({ v: 1, hits: [], days: [], readings: [{ t: NOW - 60_000, s: 1, p: 1, m: 'opus', h: 62, hr: NOW + 2 * 3_600_000, w: 41, wr: NOW + 3 * DAY, c: 10 }] }, env);
   const f = fakeIo(env, { now: NOW });
   assert.equal(await run(['setup'], f.io), 0);
-  assert.match(f.text(), /\nYour Claude week so far \(from this computer\):\n {2}5-hour {3}62% {2}resets 1:00 PM\n {2}week {5}41% {2}resets Sun 11:00 AM · about 20% a day\n {2}chats {3}2 on this computer\n\nNext: claudekit-terminal usage · claudekit-terminal search <words> · claudekit-terminal docs\n/);
+  assert.match(f.text(), /\nYour Claude week so far \(from this computer\):\n {2}5-hour {2}62% {2}resets 1:00 PM\n {2}week {4}41% {2}resets Sun 11:00 AM · about 20% a day\n {2}chats {3}2 on this computer\n\nNext: claudekit-terminal usage · claudekit-terminal search <words> · claudekit-terminal docs\n/);
 });
 
 test('the first report never prints a number it doesn\'t have: stale readings and no chats print nothing', async () => {
