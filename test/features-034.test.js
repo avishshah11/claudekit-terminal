@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { run, statusLineFor } from '../lib/cli.js';
 import { backTime, fireMissedAlert, readAlert, waitForAlert, waiterAlive } from '../lib/alert.js';
 import { saveState, emptyState } from '../lib/state.js';
-import { fakeIo, freeHome, grandfatherPro, tempHome, writeChat, T0 } from './helpers.js';
+import { fakeIo, freeHome, grandfatherPro, tempHome, writeChat, T0, markSetUp } from './helpers.js';
 
 const NOW = T0 + 3_600_000;
 const HOUR = 3_600_000;
@@ -87,6 +87,7 @@ test('the waiter sleeps in steps, re-reads the alert, notifies once at the reset
 test('the StopFailure hook: a usage limit arms the alert for Pro, counts a Pro moment for Free, ignores other errors', async () => {
   const pro = tempHome();
   grandfatherPro(pro.env);
+  markSetUp(pro.env);
   reading(pro.env, { h: 96 });
   let started = 0;
   const p = fakeIo(pro.env, { stdin: JSON.stringify({ hook_event_name: 'StopFailure', error: 'rate_limit', error_details: '429 Too Many Requests' }) });
@@ -103,6 +104,7 @@ test('the StopFailure hook: a usage limit arms the alert for Pro, counts a Pro m
 
   const free = tempHome();
   freeHome(free.env);
+  markSetUp(free.env);
   reading(free.env);
   const f = fakeIo(free.env, { stdin: JSON.stringify({ error: 'rate_limit' }) });
   f.io.startWaiter = () => assert.fail('free must not arm');

@@ -11,7 +11,7 @@ import { run, statusLineFor } from '../lib/cli.js';
 import { alertMode, finishedAfterMs, hookAlert, lastPromptAt, projectName } from '../lib/hook-alerts.js';
 import { dueLimitAlerts, limitAlertText } from '../lib/limit-alerts.js';
 import { desktopNotify, notifierFor, windowsToastScript } from '../lib/notify.js';
-import { T0, fakeIo, freeHome, grandfatherPro, tempHome } from './helpers.js';
+import { T0, fakeIo, freeHome, grandfatherPro, markSetUp, tempHome } from './helpers.js';
 
 const NOW = T0 + 3_600_000;
 const DAY = 86_400_000;
@@ -127,6 +127,7 @@ function stopInput(env, { promptAgoMs = 120_000 } = {}) {
 test('alerts --hook: one desktop alert, no notices, no counts, always exit 0', async () => {
   const { env } = tempHome();
   freeHome(env);
+  markSetUp(env);
   const f = fakeIo(env, { now: NOW, stdin: stopInput(env) });
   assert.equal(await run(['alerts', '--hook'], f.io), 0);
   assert.deepEqual(f.notified, [{ title: 'Claude finished', message: 'shop: your reply is ready.' }]);
@@ -147,6 +148,7 @@ test('alerts --hook: one desktop alert, no notices, no counts, always exit 0', a
   assert.deepEqual(bad.notified, []);
   // A new terminal (no notice seen yet) never shows notices from a hook.
   const fresh = tempHome().env;
+  markSetUp(fresh);
   const silent = fakeIo(fresh, { now: NOW, stdin: stopInput(fresh) });
   assert.equal(await run(['alerts', '--hook'], silent.io), 0);
   assert.deepEqual(silent.err, []);
@@ -156,6 +158,7 @@ test('alerts --hook: one desktop alert, no notices, no counts, always exit 0', a
 test('alerts on | quiet | off | after | test, and status', async () => {
   const { env } = tempHome();
   freeHome(env);
+  markSetUp(env);
   let f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts'], f.io), 0);
   assert.match(f.text(), /^Alerts are on: "Claude finished" \(replies that take 30 s or more\), "Claude needs you", and 70% and 90% of a limit\./);
@@ -408,4 +411,51 @@ test('0.3 setups that updated themselves hear about the new alerts once: in a co
   await run(['week'], ff.io);
   assert.deepEqual(ff.err, []);
   assert.ok(!statusLineFor(lineInput(20), ['--no-color', '--line', 'full'], fakeIo(fresh, { now: NOW }).io).includes('New in 0.4'));
+});
+
+test('removed in this session: the hooks Claude Code still holds do nothing and write nothing', async () => {
+  const { env } = tempHome();
+  freeHome(env);
+  await run(['setup'], fakeIo(env, { now: NOW }).io);
+  const r = fakeIo(env, { now: NOW });
+  r.io.ask = null;
+  await run(['remove', '--all'], r.io);
+  assert.equal(existsSync(env.CLAUDEKIT_HOME), false);
+  const f = fakeIo(env, { now: NOW, stdin: stopInput(env) });
+  assert.equal(await run(['alerts', '--hook'], f.io), 0);
+  const n = fakeIo(env, { now: NOW, stdin: JSON.stringify({ hook_event_name: 'StopFailure', error: 'rate_limit' }) });
+  assert.equal(await run(['notify', '--hook'], n.io), 0);
+  assert.deepEqual(f.notified, []);
+  assert.equal(existsSync(env.CLAUDEKIT_HOME), false, '~/.claudekit stays deleted');
+});
+
+test('setup after setup --no-alert turns alerts back on; an explicit `alerts off` stays off, and setup says so', async () => {
+  const { env } = tempHome();
+  freeHome(env);
+  await run(['setup', '--no-alert'], fakeIo(env, { now: NOW }).io);
+  assert.equal(terminalOf(env).alerts, 'off');
+  let f = fakeIo(env, { now: NOW });
+  await run(['setup'], f.io);
+  assert.equal(terminalOf(env).alerts, 'on');
+  assert.match(f.text(), /✓ Desktop alerts when Claude finishes/);
+  await run(['alerts', 'off'], fakeIo(env, { now: NOW }).io);
+  f = fakeIo(env, { now: NOW });
+  await run(['setup'], f.io);
+  assert.equal(terminalOf(env).alerts, 'off');
+  assert.match(f.text(), /• Desktop alerts are off \(on again: claudekit-terminal alerts on\)/);
+  assert.doesNotMatch(f.text(), /✓ Desktop alerts/);
+});
+
+test('Windows toast: curly quotes in a project name never end the PowerShell string', () => {
+  const script = windowsToastScript('Claude finished', 'Bob’s app: your reply is ready.');
+  assert.match(script, /CreateTextNode\('Bob''s app: your reply is ready\.'\)/);
+  assert.doesNotMatch(script, /[‘’‚‛]/);
+});
+
+test('the detached notifier never leaves an unhandled error (no notify-send installed)', async () => {
+  const handlers = {};
+  const spawn = () => ({ on: (event, fn) => (handlers[event] = fn), unref: () => {} });
+  assert.equal(await desktopNotify('t', 'm', { platform: 'linux', detached: true, spawn }), true);
+  assert.equal(typeof handlers.error, 'function');
+  handlers.error(Object.assign(new Error('spawn notify-send ENOENT'), { code: 'ENOENT' }));
 });

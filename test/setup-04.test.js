@@ -381,3 +381,67 @@ test('plugin files: valid JSON, the same name and version everywhere, and the ho
   // No email or other personal detail in the public manifests.
   assert.doesNotMatch(JSON.stringify([plugin, market]), /@[a-z0-9-]+\.[a-z]/i);
 });
+
+test('plugin: a failed first run still shows the usage-counts notice with the fix, and tries again a day later (3 times at most)', async () => {
+  const { env, root } = tempHome();
+  const penv = { ...env, CLAUDE_PLUGIN_DATA: join(root, 'd') };
+  const failing = () => {
+    const f = pluginIo(penv);
+    f.io.installApp = () => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }); };
+    return f;
+  };
+  let f = failing();
+  assert.equal(await run(['__plugin-start'], f.io), 0);
+  const message = JSON.parse(f.out[0]).systemMessage;
+  assert.match(message, /^ClaudeKit couldn't set itself up\.\n/);
+  assert.match(message, /sends anonymous usage counts/, 'the notice is shown, since counts start');
+  assert.match(message, /couldn't write a file it needs \(EACCES: no permission\)/);
+  assert.match(message, /Try in a terminal: npx claudekit-terminal setup$/);
+  // The same day: quiet.
+  f = failing();
+  await run(['__plugin-start'], f.io);
+  assert.deepEqual(f.out, []);
+  // A day later: tried again; after 3 failures, no more.
+  for (const day of [1, 2]) {
+    f = failing();
+    f.io.now = () => NOW + day * DAY + 1000;
+    await run(['__plugin-start'], f.io);
+    assert.equal(f.out.length, 1, `day ${day}`);
+  }
+  f = failing();
+  f.io.now = () => NOW + 5 * DAY;
+  await run(['__plugin-start'], f.io);
+  assert.deepEqual(f.out, []);
+});
+
+test('plugin: a data folder it can\'t write never stops the message', async () => {
+  const { env, root } = tempHome();
+  writeFileSync(join(root, 'not-a-folder'), 'x');
+  const f = pluginIo({ ...env, CLAUDE_PLUGIN_DATA: join(root, 'not-a-folder', 'd') });
+  assert.equal(await run(['__plugin-start'], f.io), 0);
+  assert.match(JSON.parse(f.out[0]).systemMessage, /^ClaudeKit is set up:.*\n.*\n.*sends anonymous usage counts/s);
+});
+
+test('plugin without CLAUDE_PLUGIN_DATA (older Claude Code): the marker lives with the plugin, so remove --all is respected', async () => {
+  const { env, root } = tempHome();
+  const pluginRoot = join(root, 'plugin-cache');
+  mkdirSync(pluginRoot, { recursive: true });
+  const penv = { ...env, CLAUDE_PLUGIN_ROOT: pluginRoot };
+  await run(['__plugin-start'], pluginIo(penv).io);
+  assert.ok(existsSync(join(pluginRoot, '.claudekit-setup.json')));
+  const r = fakeIo(env, { now: NOW });
+  r.io.ask = null;
+  await run(['remove', '--all'], r.io);
+  const f = pluginIo(penv);
+  await run(['__plugin-start'], f.io);
+  assert.deepEqual(f.out, []);
+  assert.equal(existsSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json')) ? settingsOf(env).statusLine : undefined, undefined);
+});
+
+test('plugin: with alerts turned off before, the first-use message doesn\'t promise them', async () => {
+  const { env, root } = tempHome();
+  freeHome(env, { alerts: 'off', noticeShown: { telemetry: true, site: true } });
+  const f = pluginIo({ ...env, CLAUDE_PLUGIN_DATA: join(root, 'd') });
+  await run(['__plugin-start'], f.io);
+  assert.match(JSON.parse(f.out[0]).systemMessage, /^ClaudeKit is set up: your limits show in the status line after Claude's first reply\. Its \/ck- commands start with your next Claude Code session\. Alerts are off \(on again: npx claudekit-terminal alerts on\)\./);
+});

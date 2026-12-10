@@ -148,3 +148,20 @@ test('__refresh (run by the newer version) replaces the copy and rewrites the co
   assert.equal(await run(['__refresh'], fakeIo(other.env).io), 0);
   assert.equal(existsSync(appDir(other.env)), false);
 });
+
+test('two setups installing the same version at once (two Claude Code sessions starting): every one succeeds', async () => {
+  const { spawn } = await import('node:child_process');
+  const { env } = tempHome();
+  const lib = new URL('../lib/update.js', import.meta.url).href;
+  const once = () => new Promise((resolve) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `import { installApp } from ${JSON.stringify(lib)}; installApp(${JSON.stringify(env)});`], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    child.stderr.on('data', (d) => (err += d));
+    child.on('exit', (code) => resolve({ code, err }));
+  });
+  for (let round = 0; round < 4; round += 1) {
+    const results = await Promise.all(Array.from({ length: 6 }, once));
+    for (const r of results) assert.equal(r.code, 0, r.err);
+  }
+  assert.ok(existsSync(join(appDir(env), 'package.json')));
+});

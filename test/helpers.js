@@ -117,3 +117,9 @@ export function freeHome(env, extra = {}) {
     ...extra,
   }));
 }
+
+/** ClaudeKit set up in this test home (its hooks only exist after setup): installed.json, as setup writes it. */
+export function markSetUp(env, command = 'claudekit-terminal') {
+  mkdirSync(env.CLAUDEKIT_HOME, { recursive: true });
+  writeFileSync(join(env.CLAUDEKIT_HOME, 'installed.json'), JSON.stringify({ v: 1, skills: {}, previousStatusLine: null, command, say: command }));
+}
