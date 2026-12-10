@@ -396,7 +396,8 @@ test('plugin: a failed first run still shows the usage-counts notice with the fi
   assert.match(message, /^ClaudeKit couldn't set itself up\.\n/);
   assert.match(message, /sends anonymous usage counts/, 'the notice is shown, since counts start');
   assert.match(message, /couldn't write a file it needs \(EACCES: no permission\)/);
-  assert.match(message, /Try in a terminal: npx claudekit-terminal setup$/);
+  assert.match(message, /\nTry in a terminal: npx claudekit-terminal setup\nStill stuck\? https:\/\/github\.com\/avishshah11\/claudekit-terminal\/issues$/);
+  assert.equal(message.match(/Still stuck/g).length, 1);
   // The same day: quiet.
   f = failing();
   await run(['__plugin-start'], f.io);
