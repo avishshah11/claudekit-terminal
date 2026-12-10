@@ -40,7 +40,8 @@ test('the manifest matches the full plugin and the npm version, with no extra fi
   assert.equal(lite.description, full.description);
   assert.ok(lite.description.length <= 200);
   assert.equal(lite.version, pkg.version);
-  assert.deepEqual(Object.keys(lite).sort(), ['author', 'description', 'homepage', 'keywords', 'license', 'name', 'repository', 'version']);
+  assert.deepEqual(Object.keys(lite).sort(), ['author', 'description', 'displayName', 'documentationUrl', 'homepage', 'keywords', 'license', 'name', 'privacyPolicyUrl', 'repository', 'supportUrl', 'termsOfServiceUrl', 'version']);
+  assert.equal(lite.displayName, full.displayName);
   assert.equal(lite.hooks, undefined);
 });
 
