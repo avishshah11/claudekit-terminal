@@ -16,10 +16,10 @@ Install it from the Claude plugin directory (type `/plugin` in Claude Code, then
 | `/claudekit:usage` | Your limits right now, with reset times and when you'll run out |
 | `/claudekit:remove` | Undoes the setup and puts back a status line you had before |
 
-Claude asks before it runs each command. Setup needs Node.js 18 or newer.
+Each one runs only when you type it. Setup needs Node.js 18 or newer.
 
 ## Privacy
 
-ClaudeKit runs on your computer and reads only what Claude Code passes to its status line and hooks, plus Claude Code's chat files when you search or export. It sends anonymous usage counts (never your chats, code, file paths or keys), and you can turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. Full details: [claudekit.app/privacy](https://claudekit.app/privacy).
+ClaudeKit runs on your computer and reads only what Claude Code passes to its status line and hooks, plus Claude Code's chat files on your computer (for search, export and alerts). It sends anonymous usage counts (never your chats, code, file paths or keys), and you can turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. Full details: [claudekit.app/privacy](https://claudekit.app/privacy).
 
 Open source (MIT): [github.com/avishshah11/claudekit-terminal](https://github.com/avishshah11/claudekit-terminal). One Pro licence covers the terminal and the [ClaudeKit browser extension](https://claudekit.app/get?utm_source=claude-directory&utm_medium=plugin).
