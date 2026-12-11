@@ -7,7 +7,7 @@ disable-model-invocation: true
 Set up ClaudeKit for the terminal for me. Run this one command with the Bash tool, then show me its output as printed:
 
 ```bash
-npx -y claudekit-terminal setup --ref plugin --chain
+npx -y claudekit-terminal@0.4.0 setup --ref plugin --chain
 ```
 
 - It needs Node.js 18 or newer. If the command isn't found, tell me to install Node.js from nodejs.org, and stop.

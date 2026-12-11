@@ -7,7 +7,7 @@ disable-model-invocation: true
 Remove ClaudeKit's setup for me. Run this command with the Bash tool, then show me its output as printed:
 
 ```bash
-npx -y claudekit-terminal remove
+npx -y claudekit-terminal@0.4.0 remove
 ```
 
 Then tell me two things in one line each:

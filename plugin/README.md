@@ -2,7 +2,7 @@
 
 Your Claude Code limits, alerts and chat history, set up with one command.
 
-Install it from the Claude plugin directory (type `/plugin` in Claude Code, then Discover), then type `/claudekit:setup`. Claude runs ClaudeKit's setup for you (`npx claudekit-terminal setup`, from npm) and shows what it changed. Your limits then show in Claude Code's status line after its next reply.
+Install it from the Claude plugin directory (type `/plugin` in Claude Code, then Discover), then type `/claudekit:setup`. Claude runs ClaudeKit's setup for you (`npx -y claudekit-terminal@0.4.0 setup`, from npm) and shows what it changed. Your limits then show in Claude Code's status line after its next reply.
 
 - **Know where you stand.** Your 5-hour and weekly limits, when each resets, what this prompt cost, a daily budget, and when you'll run out at your pace. The numbers come from Claude Code itself: ClaudeKit never reads your Claude login.
 - **Get told, not surprised.** A desktop alert when Claude finishes or needs you, and at 70% and 90% of a limit, on macOS, Windows and Linux.

@@ -1,7 +1,7 @@
 {
   "name": "claudekit",
   "displayName": "ClaudeKit: limits, alerts and chat history",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Your Claude limits, reset times and run-out time in the status line, desktop alerts when Claude finishes or a limit nears, and search and backup of your chats before Claude Code deletes them.",
   "author": {
     "name": "ClaudeKit",
