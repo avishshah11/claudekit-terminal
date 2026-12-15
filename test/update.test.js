@@ -32,7 +32,7 @@ test('setup through npx keeps its own copy and points the status line and comman
   const text = f.text();
   assert.doesNotMatch(text, /npm install -g/);
   assert.match(text, /Updates itself once a day \(off: CLAUDEKIT_NO_UPDATE=1\)/);
-  assert.match(text, /Your limits show in Claude Code's status line after its first reply\./);
+  assert.match(text, /\nOpen Claude Code and send one message: your limits appear at the bottom\.$/);
   // What people type stays npx.
   assert.match(text, /Undo it all: npx claudekit-terminal remove/);
   assert.match(text, /Next: npx claudekit-terminal usage · npx claudekit-terminal search <words> · npx claudekit-terminal docs/);

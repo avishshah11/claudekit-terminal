@@ -38,7 +38,8 @@ test('setup --key sets up and turns Pro on in one command; the key never leaves 
   const f = fakeIo(env, { now: NOW, routes: ok });
   assert.equal(await run(['setup', '--key', key, '--ref', 'extension'], f.io), 0);
   const text = f.text();
-  assert.match(text, /^ClaudeKit is set up\.\nYour limits show in Claude Code's status line after its first reply\.\n/);
+  assert.match(text, /^ClaudeKit is set up\.\n\n/);
+  assert.match(text, /\n\nOpen Claude Code and send one message: your limits appear at the bottom\.$/);
   assert.match(text, /\nPro is on in this terminal: the same licence as your ClaudeKit browser extension\.\n/);
   assert.match(text, /✓ "Claude is back": a notification the moment your limit resets, even after you've left the terminal/);
   assert.match(settingsOf(env).statusLine.command, /claudekit-terminal statusline/);
@@ -368,9 +369,12 @@ test('plugin files: valid JSON, the same name and version everywhere, and the ho
   const market = JSON.parse(readFileSync(join(root, '.claude-plugin', 'marketplace.json'), 'utf8'));
   const hooks = JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8'));
   assert.equal(plugin.name, 'claudekit');
-  assert.equal(plugin.version, pkg.version);
+  // The plugin files can't change while a plugin version is under review (from Dec 15), so npm may be
+  // ahead of them: the plugin's version is never newer than the package, and the two manifests agree.
+  const n = (v) => v.split('.').map(Number).reduce((a, x) => a * 1000 + x, 0);
+  assert.ok(n(plugin.version) <= n(pkg.version), `plugin ${plugin.version} <= package ${pkg.version}`);
   assert.equal(market.plugins[0].name, 'claudekit');
-  assert.equal(market.plugins[0].version, pkg.version);
+  assert.equal(market.plugins[0].version, plugin.version);
   assert.equal(market.plugins[0].source, './');
   assert.ok(plugin.description.length <= 200, `description is ${plugin.description.length} characters`);
   assert.equal(plugin.description, market.plugins[0].description);

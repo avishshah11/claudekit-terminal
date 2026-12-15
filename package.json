@@ -1,6 +1,6 @@
 {
   "name": "claudekit-terminal",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "description": "Your Claude limits, alerts and chats in the terminal: a status line for Claude Code that fits your window, desktop alerts when Claude finishes or needs you and at 70% and 90% of a limit, usage and week, prompt packs and /ck- commands free; all-time search and export, backup, \"Claude is back\", replies left and fork with ClaudeKit Pro. One command sets it up, or the Claude Code plugin. Zero dependencies; anonymous usage counts you can turn off.",
   "type": "module",
   "bin": {

@@ -47,7 +47,9 @@ console.log(`claudekit-terminal smoke run on ${process.platform}, Node ${process
 try {
   // 1. Setup, as through npx (its own copy in ~/.claudekit/app).
   const setupOut = cli(['setup', '--app', '--ref', 'readme']);
-  check(/^ClaudeKit is set up\./.test(setupOut), 'setup prints "ClaudeKit is set up."');
+  // 0.4.2: setup ran the status line it wrote (through this platform's shell) before saying so.
+  check(/^ClaudeKit is set up\./.test(setupOut), 'setup ran its status line and prints "ClaudeKit is set up."');
+  check(/\nOpen Claude Code and send one message: your limits appear at the bottom\.\n?$/.test(setupOut), 'setup ends with what to do next');
   const s = settings();
   check(/claudekit-terminal\.js" statusline$/.test(s.statusLine?.command ?? ''), 'status line points at setup\'s own copy');
   check(['StopFailure', 'Stop', 'Notification'].every((e) => s.hooks?.[e]?.[0]?.hooks?.[0]?.async === true), 'StopFailure, Stop and Notification hooks, in the background');
@@ -64,8 +66,10 @@ try {
     },
   });
 
-  // 2. The status line, through each shell, wide and narrow.
+  // 2. The status line, through each shell, wide and narrow; and setup's check mode (0.4.2) through each.
   for (const shell of shells) {
+    const checked = viaShell(s.statusLine.command, line(10, 10), { CLAUDEKIT_LINE_CHECK: '1' }, shell);
+    check(checked.startsWith('claudekit-line-ok '), `setup's check mode (${shell.name}): ${checked.trim()}`);
     const wide = viaShell(s.statusLine.command, line(62, 41), { COLUMNS: '200', NO_COLOR: '1' }, shell).trim();
     check(/^Opus 5\.5 · ctx 45% │ 5h 62% · resets .+ │ week 41% · .+/.test(wide), `status line (${shell.name}, 200 columns): ${wide}`);
     const narrow = viaShell(s.statusLine.command, line(62, 41), { COLUMNS: '50', NO_COLOR: '1' }, shell).trim();

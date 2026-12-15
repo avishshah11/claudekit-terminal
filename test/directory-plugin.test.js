@@ -39,7 +39,14 @@ test('the manifest matches the full plugin and the npm version, with no extra fi
   assert.equal(lite.name, full.name);
   assert.equal(lite.description, full.description);
   assert.ok(lite.description.length <= 200);
-  assert.equal(lite.version, pkg.version);
+  // The launchers pin an exact npm version (the directory's checklist). While a plugin version is under review
+  // (from Dec 15) the plugin can't move, so npm may be ahead: the pin is a version npm had, never
+  // newer than this package, and the plugin's own version is at least the pin.
+  const pinned = readFileSync(join(dir, 'skills', 'setup', 'SKILL.md'), 'utf8').match(/claudekit-terminal@(\d+\.\d+\.\d+)/)?.[1];
+  assert.ok(pinned, 'the setup skill pins a version');
+  const n = (v) => v.split('.').map(Number).reduce((a, x) => a * 1000 + x, 0);
+  assert.ok(n(pinned) <= n(pkg.version), `pin ${pinned} <= package ${pkg.version}`);
+  assert.ok(n(lite.version) >= n(pinned), `plugin ${lite.version} >= pin ${pinned}`);
   assert.deepEqual(Object.keys(lite).sort(), ['author', 'description', 'displayName', 'documentationUrl', 'homepage', 'keywords', 'license', 'name', 'privacyPolicyUrl', 'repository', 'supportUrl', 'termsOfServiceUrl', 'version']);
   assert.equal(lite.displayName, full.displayName);
   assert.equal(lite.hooks, undefined);
@@ -57,7 +64,8 @@ test('each skill: typed only by the person, its command in a code block, with fl
     const outside = text.replace(/```bash\n[^`]+```/g, '');
     assert.doesNotMatch(outside, /npx /, `${name}: no command outside the code block`);
     const [npx, y, pkg, cmd, ...rest] = blocks[0].split(/\s+/);
-    assert.deepEqual([npx, y, pkg, cmd], ['npx', '-y', 'claudekit-terminal', command], name);
+    assert.deepEqual([npx, y, pkg.replace(/@\d+\.\d+\.\d+$/, ''), cmd], ['npx', '-y', 'claudekit-terminal', command], name);
+    assert.match(pkg, /^claudekit-terminal@\d+\.\d+\.\d+$/, `${name}: an exact version (the directory's checklist)`);
     const { flags: given, words } = parseArgs(rest, ['ref']);
     assert.deepEqual(Object.keys(given).sort(), [...flags].sort(), name);
     assert.deepEqual(words, []);

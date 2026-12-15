@@ -85,7 +85,10 @@ export function fakeIo(env, { cwd = '/work/shop', now = T0 + 3_600_000, stdin = 
       return { ok: Boolean(value), status: value ? 200 : 404, json: async () => value ?? {} };
     },
     openUrl: (url) => (opened.push(url), true),
-    flushInBackground: () => {},
+    // No flushInBackground: commands then send their counts in the foreground, so tests can see them
+    // (test/line-check-042.test.js covers the background job).
+    // 0.4.2: setup's run of the status line, without a real shell (test/line-check-042.test.js runs a real one).
+    checkLine: () => ({ ok: true }),
   };
   return { io, out, err, spawned, notified, slept, fetched, opened, text: () => out.join('\n') };
 }

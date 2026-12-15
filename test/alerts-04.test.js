@@ -407,6 +407,8 @@ test('0.3 setups that updated themselves hear about the new alerts once: in a co
   const fresh = tempHome().env;
   freeHome(fresh, { noticeShown: { telemetry: true, site: true } });
   await run(['setup'], fakeIo(fresh, { now: NOW }).io);
+  // (The status line has run, so 0.4.2's "hasn't run yet" line has nothing to say.)
+  statusLineFor(lineInput(20), ['--no-color'], fakeIo(fresh, { now: NOW }).io);
   const ff = fakeIo(fresh, { now: NOW });
   await run(['week'], ff.io);
   assert.deepEqual(ff.err, []);
