@@ -49,7 +49,7 @@ try {
   const setupOut = cli(['setup', '--app', '--ref', 'readme']);
   // 0.4.2: setup ran the status line it wrote (through this platform's shell) before saying so.
   check(/^ClaudeKit is set up\./.test(setupOut), 'setup ran its status line and prints "ClaudeKit is set up."');
-  check(/\nOpen Claude Code and send one message: your limits appear at the bottom\.\n?$/.test(setupOut), 'setup ends with what to do next');
+  check(/\nOpen Claude Code and send one message: on Claude Pro, Max or Ultra, your limits appear at the bottom\.\n?$/.test(setupOut), 'setup ends with what to do next');
   const s = settings();
   check(/claudekit-terminal\.js" statusline$/.test(s.statusLine?.command ?? ''), 'status line points at setup\'s own copy');
   check(['StopFailure', 'Stop', 'Notification'].every((e) => s.hooks?.[e]?.[0]?.hooks?.[0]?.async === true), 'StopFailure, Stop and Notification hooks, in the background');

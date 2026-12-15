@@ -15,6 +15,7 @@ import {
   LINE_CHECK_MARK,
   LINE_MISSING,
   SETUP_LAST_LINE,
+  shownDir,
   askLine,
   checkStatusLine,
   lineCheckFix,
@@ -39,7 +40,10 @@ const withLimits = JSON.stringify({
   model: { display_name: 'Opus 5.5' },
   rate_limits: { five_hour: { used_percentage: 20, resets_at: Math.round((NOW + 7_200_000) / 1000) } },
 });
-const apiKeyInput = JSON.stringify({ model: { display_name: 'Opus 5.5' }, context_window: { used_percentage: 12 } });
+// After a reply on an API key (or a Team or Enterprise seat): a prompt id and a cost, no rate_limits.
+const apiKeyInput = JSON.stringify({ model: { display_name: 'Opus 5.5' }, prompt_id: 'p1', cost: { total_cost_usd: 0.04 }, context_window: { used_percentage: 12 } });
+// Claude Code just opened, no reply yet: no prompt id, no cost, no limits (whatever the plan).
+const openedInput = JSON.stringify({ model: { display_name: 'Opus 5.5' }, cost: { total_cost_usd: 0 }, context_window: { used_percentage: 0 } });
 // A real shell needs PATH (and Windows its system folders) besides the test home.
 const realEnv = (env) => ({ ...process.env, ...env, USERPROFILE: env.HOME });
 
@@ -163,7 +167,7 @@ test('setup through npx runs the line from its own copy for real, then says it\'
   delete f.io.checkLine;
   assert.equal(await run(['setup'], f.io), 0);
   assert.match(f.text(), /^ClaudeKit is set up\.\n/);
-  assert.match(f.text(), /\n\nOpen Claude Code and send one message: your limits appear at the bottom\.$/);
+  assert.ok(f.text().endsWith(`\n\n${SETUP_LAST_LINE}`));
   assert.equal(existsSync(join(env.CLAUDEKIT_HOME, 'usage.json')), false, 'the check saved no reading');
   assert.equal(terminalOf(env).lineSeen, undefined, 'the check doesn\'t count as the line having run');
 });
@@ -219,8 +223,35 @@ test('next command after setup: "hasn\'t run yet" once if the line never ran; th
   f = fakeIo(api, { now: NOW, routes: ok });
   await run(['usage'], f.io);
   assert.deepEqual(f.err, [LINE_API]);
-  assert.equal(LINE_API, "With an API key, Claude Code shows no limits; you'll see model and context.");
+  assert.equal(LINE_API, "Claude Code passes limits only on Claude Pro, Max and Ultra, so with an API key or a Team or Enterprise seat you'll see the model and context, not limits.");
   assert.ok(queued(api).includes('notice:line_api'));
+});
+
+test('Claude Code opened but no reply yet: nothing said, the note waits; a later reply with limits needs no note', async () => {
+  const { env } = tempHome();
+  freeHome(env);
+  await run(['setup'], fakeIo(env, { now: NOW }).io);
+  statusLineFor(openedInput, ['--no-color'], fakeIo(env, { now: NOW }).io);
+  assert.deepEqual(terminalOf(env).lineSeen, { at: new Date(NOW).toISOString(), reply: false, limits: false });
+  let f = fakeIo(env, { now: NOW });
+  await run(['week'], f.io);
+  assert.deepEqual(f.err, [], 'a Pro user who hasn\'t sent a message yet is told nothing');
+  assert.equal(terminalOf(env).lineNotice, 'due');
+  statusLineFor(withLimits, ['--no-color'], fakeIo(env, { now: NOW + 60_000 }).io);
+  assert.deepEqual(terminalOf(env).lineSeen, { at: new Date(NOW).toISOString(), reply: true, limits: true });
+  f = fakeIo(env, { now: NOW + 60_000 });
+  await run(['week'], f.io);
+  assert.deepEqual(f.err, []);
+  assert.equal(terminalOf(env).lineNotice, 'done');
+});
+
+test('Windows sees its real folders in the fix lines; macOS and Linux see ~', () => {
+  const win = { HOME: 'C:\\Users\\you', CLAUDEKIT_HOME: 'C:\\Users\\you\\.claudekit' };
+  assert.match(lineCheckFix('timeout', 'npx claudekit-terminal', { env: win, platform: 'win32' }), /scanning C:\\Users\\you\\\.claudekit\.$/);
+  assert.match(lineCheckFix('perm', 'npx claudekit-terminal', { env: win, platform: 'win32' }), /own C:\\Users\\you\\\.claudekit, then/);
+  const mac = { HOME: '/Users/you' };
+  assert.match(lineCheckFix('perm', 'npx claudekit-terminal', { env: mac, platform: 'darwin' }), /own ~\/\.claudekit, then/);
+  assert.equal(shownDir('/opt/ck', mac, 'linux'), '/opt/ck');
 });
 
 test('a line that has shown limits says nothing; hooks and setup itself never use the note up', async () => {
