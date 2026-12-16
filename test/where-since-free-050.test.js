@@ -73,7 +73,7 @@ test('weekMoves: moves by day and by chat; the first move after a quiet stretch 
   assert.deepEqual(weekMoves(other, other.at(-1), NOW, f.dayKey).byDay[0], { day: '2026-12-01', used: 4, t: at(1, 10) });
 });
 
-test('whereLines: the free view (by day, today, top 3 chats, small print) in Marketing\'s words', () => {
+test('whereLines: the free view (by day, today, top 3 chats, small print)', () => {
   const readings = weekReadings();
   const cur = readings.at(-1);
   const info = new Map([[sA, { title: 'Fix the auth flow', cwd: '/home/u/code/app', branch: 'fix-auth' }], [sB, { title: null, cwd: '/tmp/scratch', branch: null }]]);
