@@ -56,7 +56,8 @@ const SKILLS = { setup: ['setup', ['ref', 'chain']], usage: ['usage', []], remov
 
 test('each skill: typed only by the person, its command in a code block, with flags the CLI really takes', () => {
   for (const [name, [command, flags]] of Object.entries(SKILLS)) {
-    const text = readFileSync(join(dir, 'skills', name, 'SKILL.md'), 'utf8');
+    // A Windows checkout may have CRLF line endings.
+    const text = readFileSync(join(dir, 'skills', name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
     assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: .+\\ndisable-model-invocation: true\\n---\\n`), name);
     assert.doesNotMatch(text, /^allowed-tools:|^!|^hooks:|mcpServers/m, `${name}: no tool grants, shell lines or hooks`);
     const blocks = [...text.matchAll(/```bash\n([^`]+)```/g)].map((m) => m[1].trim());

@@ -151,6 +151,10 @@ test('how a failed run is read: timeout, no permission, node not found (sh, bash
   assert.deepEqual(checkStatusLine('x', { exec: () => ({ error: Object.assign(new Error('t'), { code: 'ETIMEDOUT' }) }) }), { ok: false, kind: 'timeout' });
   assert.deepEqual(checkStatusLine('x', { exec: () => ({ error: Object.assign(new Error('p'), { code: 'EACCES' }) }) }), { ok: false, kind: 'perm' });
   assert.deepEqual(checkStatusLine('x', { exec: () => { throw new Error('boom'); } }), { ok: false, kind: 'other' });
+  // Node 18: the shell's "not found" exits before reading the input, so EPIPE comes with the exit code.
+  const epipe = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+  assert.deepEqual(checkStatusLine('x', { exec: () => ({ error: epipe, status: 127, stderr: 'sh: 1: x: not found' }) }), { ok: false, kind: 'node' });
+  assert.deepEqual(checkStatusLine('x', { exec: () => ({ error: epipe, status: null }) }), { ok: false, kind: 'other' });
   assert.equal(lineFailKind({ status: 127, stderr: 'sh: node: not found' }), 'node');
   assert.equal(lineFailKind({ status: 9009, stderr: "'node' is not recognized as an internal or external command," }), 'node');
   assert.equal(lineFailKind({ status: 1, stderr: "'node' is not recognized as an internal or external command," }), 'node');
@@ -180,7 +184,7 @@ test('a line that didn\'t run: setup says so with the fix, exits 1, and counts s
     f.io.checkLine = () => ({ ok: false, kind });
     assert.equal(await run(['setup'], f.io), 1);
     const text = f.text();
-    assert.ok(text.startsWith(`${LINE_CHECK_FAILED}\n${lineCheckFix(kind, 'claudekit-terminal')}\n`), kind);
+    assert.ok(text.startsWith(`${LINE_CHECK_FAILED}\n${lineCheckFix(kind, 'claudekit-terminal', { env })}\n`), kind);
     assert.doesNotMatch(text, /ClaudeKit is set up\.|Open Claude Code and send one message/);
     assert.match(text, /Undo it all: claudekit-terminal remove/);
     const words = sentWords(f.fetched);
@@ -249,7 +253,8 @@ test('Windows sees its real folders in the fix lines; macOS and Linux see ~', ()
   const win = { HOME: 'C:\\Users\\you', CLAUDEKIT_HOME: 'C:\\Users\\you\\.claudekit' };
   assert.match(lineCheckFix('timeout', 'npx claudekit-terminal', { env: win, platform: 'win32' }), /scanning C:\\Users\\you\\\.claudekit\.$/);
   assert.match(lineCheckFix('perm', 'npx claudekit-terminal', { env: win, platform: 'win32' }), /own C:\\Users\\you\\\.claudekit, then/);
-  const mac = { HOME: '/Users/you' };
+  // (Each platform's own separators: path.join on Windows would turn /Users/you into \\Users\\you.)
+  const mac = { HOME: '/Users/you', CLAUDEKIT_HOME: '/Users/you/.claudekit' };
   assert.match(lineCheckFix('perm', 'npx claudekit-terminal', { env: mac, platform: 'darwin' }), /own ~\/\.claudekit, then/);
   assert.equal(shownDir('/opt/ck', mac, 'linux'), '/opt/ck');
 });
