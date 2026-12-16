@@ -164,14 +164,14 @@ test('alerts on | quiet | off | after | test, and status', async () => {
   assert.match(f.text(), /^Alerts are on: "Claude finished" \(replies that take 30 s or more\), "Claude needs you", and 70% and 90% of a limit\./);
   f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts', 'quiet'], f.io), 0);
-  assert.match(f.text(), /^Alerts are quiet: no "Claude finished" or "Claude needs you" alerts until you turn them back on \(claudekit-terminal alerts on\)\. The 70% and 90% limit alerts stay on\.$/);
+  assert.match(f.text(), /^Alerts are quiet: no "Claude finished" or "Claude needs you" alerts, no daily line and no Pro mentions until you turn them back on \(claudekit-terminal alerts on\)\. The 70% and 90% limit alerts and your one free "Claude is back" stay on\.$/);
   assert.equal(terminalOf(env).alerts, 'quiet');
   const hooked = fakeIo(env, { now: NOW, stdin: stopInput(env) });
   await run(['alerts', '--hook'], hooked.io);
   assert.deepEqual(hooked.notified, []);
   f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts', 'off'], f.io), 0);
-  assert.match(f.text(), /^Alerts are off: no desktop alerts from ClaudeKit\. On again: claudekit-terminal alerts on$/);
+  assert.match(f.text(), /^Alerts are off: no desktop alerts or lines from ClaudeKit, including the free "Claude is back" \(it stays unused until you turn alerts on\)\. On again: claudekit-terminal alerts on$/);
   f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts', 'after', '0'], f.io), 0);
   assert.match(f.text(), /"Claude finished" alerts now come for every reply\./);

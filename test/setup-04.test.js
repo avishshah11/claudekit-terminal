@@ -41,7 +41,7 @@ test('setup --key sets up and turns Pro on in one command; the key never leaves 
   assert.match(text, /^ClaudeKit is set up\.\n\n/);
   assert.match(text, /\n\nOpen Claude Code and send one message: on Claude Pro, Max or Ultra, your limits appear at the bottom\.$/);
   assert.match(text, /\nPro is on in this terminal: the same licence as your ClaudeKit browser extension\.\n/);
-  assert.match(text, /✓ "Claude is back": a notification the moment your limit resets, even after you've left the terminal/);
+  assert.match(text, /✓ "Claude is back": a notification when your limit resets, even after you've left the terminal/);
   assert.match(settingsOf(env).statusLine.command, /claudekit-terminal statusline/);
   assert.ok(existsSync(join(env.CLAUDEKIT_HOME, 'license.json')) || readFileSync(join(env.CLAUDEKIT_HOME, 'terminal.json'), 'utf8'));
   const words = sentWords(f.fetched);

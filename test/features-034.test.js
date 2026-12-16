@@ -84,7 +84,7 @@ test('the waiter sleeps in steps, re-reads the alert, notifies once at the reset
   assert.equal(notified.length, 1);
 });
 
-test('the StopFailure hook: a usage limit arms the alert for Pro, counts a Pro moment for Free, ignores other errors', async () => {
+test('the StopFailure hook: a usage limit arms the alert for Pro, counts a Pro moment for Free (0.5.0: once the free one is used), ignores other errors', async () => {
   const pro = tempHome();
   grandfatherPro(pro.env);
   markSetUp(pro.env);
@@ -103,14 +103,15 @@ test('the StopFailure hook: a usage limit arms the alert for Pro, counts a Pro m
   assert.equal(started, 1);
 
   const free = tempHome();
-  freeHome(free.env);
+  // 0.5.0: the free "Claude is back" is used already, so this limit is a Pro moment.
+  freeHome(free.env, { freeBack: { at: new Date(NOW - 3 * 86_400_000).toISOString() } });
   markSetUp(free.env);
   reading(free.env);
   const f = fakeIo(free.env, { stdin: JSON.stringify({ error: 'rate_limit' }) });
   f.io.startWaiter = () => assert.fail('free must not arm');
   assert.equal(await run(['notify', '--hook'], f.io), 0);
   assert.equal(readAlert(free.env), null);
-  assert.match(readFileSync(join(free.env.CLAUDEKIT_HOME, 'events.json'), 'utf8'), /"notify_auto"/);
+  assert.match(readFileSync(join(free.env.CLAUDEKIT_HOME, 'events.json'), 'utf8'), /"notify_after_free"/);
 
   // Broken input never throws.
   assert.equal(await run(['notify', '--hook'], fakeIo(pro.env, { stdin: 'not json' }).io), 0);
@@ -135,7 +136,7 @@ test('setup adds the StopFailure hook (in the background) and says what Pro gets
   assert.equal(await run(['setup'], f.io), 0);
   const hook = settings(env).hooks.StopFailure[0].hooks[0];
   assert.deepEqual(hook, { type: 'command', command: 'claudekit-terminal notify --hook', async: true, timeout: 30 });
-  assert.match(f.text(), /• "Claude is back" notification after you've left the terminal: ClaudeKit Pro/);
+  assert.match(f.text(), /• "Claude is back" notification after you've left the terminal: free the first time a limit stops Claude, then ClaudeKit Pro \(claudekit-terminal pro\)/);
   // Again: still one.
   await run(['setup'], fakeIo(env).io);
   assert.equal(settings(env).hooks.StopFailure.length, 1);
