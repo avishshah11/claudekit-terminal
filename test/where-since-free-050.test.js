@@ -484,3 +484,55 @@ test('loadState reads the kept weeks', () => {
   saveReadings(env, [], { weeks: [{ r: WR, w: 41 }, { r: 'x', w: 1 }] });
   assert.deepEqual(loadState(env).weeks, [{ r: WR, w: 41 }]);
 });
+
+test('alerts quiet and off say only what is true for this person (free unused, free used, Pro); off cancels a waiting one', async () => {
+  const reply = async (terminal, mode, pro = false) => {
+    const home = limitHome({ terminal, pro });
+    const f = fakeIo(home.env);
+    await run(['alerts', mode], f.io);
+    const s = fakeIo(home.env);
+    await run(['alerts'], s.io);
+    return { said: f.text(), status: s.text().split('\n')[0], env: home.env };
+  };
+  const used = { freeBack: { at: new Date(NOW - 3 * DAY).toISOString() } };
+  assert.match((await reply({}, 'quiet')).said, /The 70% and 90% limit alerts and your one free "Claude is back" stay on\.$/);
+  assert.equal((await reply({}, 'quiet')).status, 'Alerts are quiet: only the 70% and 90% limit alerts, and your one free "Claude is back".');
+  assert.match((await reply(used, 'quiet')).said, /until you turn them back on \(claudekit-terminal alerts on\)\. The 70% and 90% limit alerts stay on\.$/);
+  assert.equal((await reply(used, 'quiet')).status, 'Alerts are quiet: only the 70% and 90% limit alerts.');
+  assert.match((await reply({}, 'quiet', true)).said, /The 70% and 90% limit alerts and "Claude is back" stay on\.$/);
+  assert.equal((await reply({}, 'quiet', true)).status, 'Alerts are quiet: only the 70% and 90% limit alerts, and "Claude is back".');
+  assert.equal((await reply(used, 'off')).said, 'Alerts are off: no desktop alerts and no daily line from ClaudeKit. The status line stays. On again: claudekit-terminal alerts on');
+  assert.equal((await reply({}, 'off', true)).said, 'Alerts are off: no desktop alerts and no daily line from ClaudeKit, including "Claude is back". The status line stays. On again: claudekit-terminal alerts on');
+
+  // Off while the free one waits: it's cancelled and stays unused.
+  const waiting = limitHome({ terminal: used });
+  writeFileSync(join(waiting.env.CLAUDEKIT_HOME, 'alert.json'), JSON.stringify({ at: NOW + HOUR, names: ['5-hour session'], free: true }));
+  const off = fakeIo(waiting.env);
+  await run(['alerts', 'off'], off.io);
+  assert.equal(readAlert(waiting.env), null);
+  assert.equal(terminalOf(waiting.env).freeBack, undefined);
+  assert.match(off.text(), /including your free "Claude is back" \(it stays unused/);
+
+  // Pro with alerts off: a limit sets nothing by itself (notify still does when asked).
+  const pro = limitHome({ pro: true, terminal: { alerts: 'off' } });
+  const h = fakeIo(pro.env, { stdin: stopFailure() });
+  h.io.startWaiter = () => assert.fail('alerts off: must not arm');
+  await run(['notify', '--hook'], h.io);
+  assert.equal(readAlert(pro.env), null);
+});
+
+test('setup says the daily line starts tomorrow, only when it added its hook with alerts on; the plugin message names the plans', async () => {
+  const { env } = tempHome();
+  const s = fakeIo(env);
+  await run(['setup'], s.io);
+  assert.match(s.text(), /^ {2}✓ From tomorrow, one line at your first Claude Code session of the day: yesterday's share of your week and where it's heading \(on Claude Pro, Max or Ultra; off: claudekit-terminal alerts quiet\)$/m);
+  const again = fakeIo(env);
+  await run(['setup'], again.io);
+  assert.doesNotMatch(again.text(), /From tomorrow/);
+  for (const args of [['setup', '--no-alert'], ['setup', '--ref', 'plugin']]) {
+    const home = tempHome();
+    const f = fakeIo(home.env);
+    await run(args, f.io);
+    assert.doesNotMatch(f.text(), /From tomorrow/, args.join(' '));
+  }
+});

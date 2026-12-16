@@ -448,5 +448,5 @@ test('plugin: with alerts turned off before, the first-use message doesn\'t prom
   freeHome(env, { alerts: 'off', noticeShown: { telemetry: true, site: true } });
   const f = pluginIo({ ...env, CLAUDE_PLUGIN_DATA: join(root, 'd') });
   await run(['__plugin-start'], f.io);
-  assert.match(JSON.parse(f.out[0]).systemMessage, /^ClaudeKit is set up: your limits show in the status line after Claude's first reply\. Its \/ck- commands start with your next Claude Code session\. Alerts are off \(on again: npx claudekit-terminal alerts on\)\./);
+  assert.match(JSON.parse(f.out[0]).systemMessage, /^ClaudeKit is set up: your limits show in the status line after Claude's first reply, on Claude Pro, Max or Ultra\. Its \/ck- commands start with your next Claude Code session\. Alerts are off \(on again: npx claudekit-terminal alerts on\)\./);
 });

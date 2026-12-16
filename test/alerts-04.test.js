@@ -171,7 +171,7 @@ test('alerts on | quiet | off | after | test, and status', async () => {
   assert.deepEqual(hooked.notified, []);
   f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts', 'off'], f.io), 0);
-  assert.match(f.text(), /^Alerts are off: no desktop alerts or lines from ClaudeKit, including the free "Claude is back" \(it stays unused until you turn alerts on\)\. On again: claudekit-terminal alerts on$/);
+  assert.match(f.text(), /^Alerts are off: no desktop alerts and no daily line from ClaudeKit, including your free "Claude is back" \(it stays unused until you turn alerts on\)\. The status line stays\. On again: claudekit-terminal alerts on$/);
   f = fakeIo(env, { now: NOW });
   assert.equal(await run(['alerts', 'after', '0'], f.io), 0);
   assert.match(f.text(), /"Claude finished" alerts now come for every reply\./);
