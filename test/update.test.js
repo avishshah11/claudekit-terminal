@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { run } from '../lib/cli.js';
@@ -147,6 +147,32 @@ test('__refresh (run by the newer version) replaces the copy and rewrites the co
   mkdirSync(other.env.CLAUDEKIT_HOME, { recursive: true });
   assert.equal(await run(['__refresh'], fakeIo(other.env).io), 0);
   assert.equal(existsSync(appDir(other.env)), false);
+});
+
+test('a rename that fails for a moment (Windows: the folder is open elsewhere) is tried again; one that keeps failing is an error', () => {
+  const { env } = tempHome();
+  let fails = 2;
+  const flaky = (a, b) => {
+    if (b === appDir(env) && fails > 0) {
+      fails -= 1;
+      throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+    }
+    return renameSync(a, b);
+  };
+  const waits = [];
+  installApp(env, undefined, { rename: flaky, wait: (ms) => waits.push(ms) });
+  assert.ok(existsSync(join(appDir(env), 'package.json')));
+  assert.equal(fails, 0);
+  assert.ok(waits.length >= 1);
+  assert.deepEqual(readdirSync(env.CLAUDEKIT_HOME).filter((n) => n.startsWith('app.')), [], 'no staging or old folders left');
+
+  const stuck = tempHome().env;
+  const never = (a, b) => {
+    if (b === appDir(stuck)) throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+    return renameSync(a, b);
+  };
+  assert.throws(() => installApp(stuck, undefined, { rename: never, wait: () => {} }), { code: 'EPERM' });
+  assert.deepEqual(readdirSync(stuck.CLAUDEKIT_HOME).filter((n) => n.startsWith('app.new')), [], 'staging cleaned up');
 });
 
 test('two setups installing the same version at once (two Claude Code sessions starting): every one succeeds', async () => {
