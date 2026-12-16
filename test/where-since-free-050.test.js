@@ -246,13 +246,19 @@ test('the SessionStart hook shows the line to you once a day (systemMessage, nev
   assert.equal(s.out.length, 1);
   const json = JSON.parse(s.out[0]);
   assert.deepEqual(Object.keys(json), ['systemMessage']);
-  assert.equal(json.systemMessage, 'ClaudeKit · yesterday: about 9% of your week · 41% used so far · budget about 31% a day to the Sat 9:00 AM reset');
+  // The first line a terminal ever shows names the off switch, once.
+  assert.equal(json.systemMessage, 'ClaudeKit · yesterday: about 9% of your week · 41% used so far · budget about 31% a day to the Sat 9:00 AM reset (off: claudekit-terminal alerts quiet)');
+  assert.equal(terminalOf(env).noticeShown.since, true);
   assert.deepEqual(events(env).map((e) => `${e.e}:${e.d}`), ['notice:since_yesterday']);
   assert.equal(terminalOf(env).sinceDay, TODAY);
   // The next session today: nothing.
   const again = fakeIo(env, { stdin: sinceInput() });
   await run(['__since', '--hook'], again.io);
   assert.equal(shown(again), null);
+  // Tomorrow: the line, without the off switch.
+  const tomorrow = fakeIo(env, { stdin: sinceInput(), now: NOW + DAY });
+  await run(['__since', '--hook'], tomorrow.io);
+  assert.equal(shown(tomorrow), 'ClaudeKit · 41% used so far · it resets Sat 9:00 AM');
 });
 
 test('the daily line waits: not on the setup day or the day its hook came; not with alerts quiet or off; not for claude -p, a cleared chat, Team or no ClaudeKit', async () => {
@@ -319,7 +325,7 @@ test('chats about to be deleted: a second line; free gets the Pro clause once a 
   const p = fakeIo(pro.env, { stdin: sinceInput() });
   await run(['__since', '--hook'], p.io);
   const [first, second] = shown(p).split('\n');
-  assert.match(first, /^ClaudeKit · yesterday: about 9% of your week · 72% used so far · at this pace it (runs out ~\w{3} \d+ [AP]M|lasts to the Sat 9:00 AM reset)$/);
+  assert.match(first, /^ClaudeKit · yesterday: about 9% of your week · 72% used so far · at this pace it (runs out ~\w{3} \d+ [AP]M|lasts to the Sat 9:00 AM reset) \(off: claudekit-terminal alerts quiet\)$/);
   assert.equal(second, "Claude Code deletes 2 of your chats within 3 days, and they aren't backed up. Back them up: claudekit-terminal backup");
 });
 

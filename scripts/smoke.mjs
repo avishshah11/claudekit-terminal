@@ -102,11 +102,18 @@ try {
   const after = JSON.parse(readFileSync(join(env.CLAUDEKIT_HOME, 'alerts.json'), 'utf8')).recent;
   check(after.at(-1)?.kind === 'needs_you', '"Claude needs you" alert sent');
 
-  // 5b. 0.5.0: the daily line, through each shell. Nothing on the setup day; the next day, one line for
-  // you as JSON, fast. Then `where`.
+  // 5b. 0.5.0: the daily line, through each shell (cmd, PowerShell and Git Bash on Windows), timed: Claude Code
+  // waits for it at every session start. Nothing on the setup day; the next day, one line for you as JSON
+  // (the first ever names its off switch); then nothing at later sessions that day. Then `where`.
+  const sessionStart = JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' });
+  const timed = (shell) => {
+    const started = Date.now();
+    const out = viaShell(daily.command, sessionStart, {}, shell);
+    return { out, ms: Date.now() - started };
+  };
   for (const shell of shells) {
-    const quiet = viaShell(daily.command, JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' }), {}, shell);
-    check(quiet.trim() === '', `daily line: nothing on the setup day (${shell.name})`);
+    const quiet = timed(shell);
+    check(quiet.out.trim() === '', `daily line: nothing on the setup day (${shell.name}, ${quiet.ms} ms)`);
   }
   const ago = (days) => {
     const d = new Date(now - days * 86_400_000);
@@ -120,19 +127,26 @@ try {
   const yAt = (hour) => new Date(y.getFullYear(), y.getMonth(), y.getDate(), hour).getTime();
   usage.readings.unshift({ t: yAt(10), s: 1, p: 1, m: 'opus', h: 10, hr: yAt(13), w: 30, wr, c: 5 }, { t: yAt(15), s: 1, p: 2, m: 'opus', h: 30, hr: yAt(18), w: 36, wr, c: 9 });
   writeFileSync(usagePath, JSON.stringify(usage));
-  const started = Date.now();
-  const shown = viaShell(daily.command, JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' }));
-  const took = Date.now() - started;
-  let message = '';
-  try {
-    message = JSON.parse(shown).systemMessage ?? '';
-  } catch {
-    message = '';
-  }
-  check(/^ClaudeKit · yesterday: about 6% of your week · 41% used so far · /.test(message), `daily line: ${message || shown.trim()}`);
-  check(took < 4000, `daily line took ${took} ms (Claude Code stops it at 5 s)`);
-  const again = viaShell(daily.command, JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' }));
-  check(again.trim() === '', 'daily line: once a day');
+  const timings = [];
+  shells.forEach((shell, i) => {
+    // Each shell gets the day's first session: forget that today's line was shown.
+    const { sinceDay, ...rest } = terminal();
+    writeFileSync(join(env.CLAUDEKIT_HOME, 'terminal.json'), JSON.stringify(rest));
+    const shown = timed(shell);
+    let message = '';
+    try {
+      message = JSON.parse(shown.out).systemMessage ?? '';
+    } catch {
+      message = '';
+    }
+    const off = / \(off: .+ alerts quiet\)$/.test(message);
+    check(/^ClaudeKit · yesterday: about 6% of your week · 41% used so far · /.test(message) && off === (i === 0), `daily line (${shell.name}, ${shown.ms} ms): ${message || shown.out.trim()}`);
+    const later = timed(shell);
+    check(later.out.trim() === '', `daily line: nothing at a later session that day (${shell.name}, ${later.ms} ms)`);
+    timings.push(`${shell.name} ${shown.ms}/${later.ms} ms`);
+  });
+  console.log(`daily hook timings (line shown / later session): ${timings.join(' · ')}`);
+  check(timings.every((t) => Number(t.match(/(\d+)\/(\d+) ms$/).slice(1).sort((a, b) => b - a)[0]) < 4000), 'daily hook well under Claude Code\'s 5 s cap in every shell');
   const where = cli(['where']);
   check(/^Where your week went · week to .+ · 41% used so far\n/.test(where), `where: ${where.split('\n')[0]}`);
 
