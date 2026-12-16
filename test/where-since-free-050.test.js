@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 import { run, statusLineFor } from '../lib/cli.js';
 import { readAlert } from '../lib/alert.js';
@@ -26,6 +26,9 @@ const terminalOf = (env) => JSON.parse(readFileSync(join(env.CLAUDEKIT_HOME, 'te
 const allEvents = (env) => (existsSync(join(env.CLAUDEKIT_HOME, 'events.json')) ? JSON.parse(readFileSync(join(env.CLAUDEKIT_HOME, 'events.json'), 'utf8')) : []);
 /** The counts besides "command: <name>" (every command, hooks included, counts itself). */
 const events = (env) => allEvents(env).filter((e) => e.e !== 'command');
+/** A folder under the home folder as `where` shows it, with this platform's separator ("~/code/app", "~\\code\\app"). */
+const home = (...parts) => ['~', ...parts].join(sep);
+const lineOf = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm');
 const settings = (env) => JSON.parse(readFileSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), 'utf8'));
 
 const A = 'aaaa1111-0000-0000-0000-000000000000';
@@ -165,8 +168,8 @@ test('where: the free view from real files, the Pro line once a day (not on the 
   assert.equal(await run(['where'], w.io), 0);
   const text = w.text();
   assert.match(text, /^Where your week went · week to Sat Dec 5, 9:00 AM · 35% used so far$/m);
-  assert.match(text, /^ {2}1\. Fix the auth flow · ~\/code\/app · about 11%$/m);
-  assert.match(text, /^ {2}2\. Write the release notes for the new ver… · ~\/scratch · about 2%$/m);
+  assert.match(text, lineOf(`  1. Fix the auth flow · ${home('code', 'app')} · about 11%`));
+  assert.match(text, lineOf(`  2. Write the release notes for the new ver… · ${home('scratch')} · about 2%`));
   assert.match(text, /Pro shows every chat, each folder and branch, each model, use outside Claude Code, and your last 4 weeks: claudekit-terminal pro$/);
   assert.ok(events(env).some((e) => e.e === 'notice' && e.d === 'where_pro'));
   assert.ok(allEvents(env).some((e) => e.e === 'command' && e.d === 'where'));
@@ -199,7 +202,7 @@ test('where for Pro: every chat and the Pro lines, no Pro hint', async () => {
   const p = fakeIo(env);
   await run(['where'], p.io);
   assert.match(p.text(), /^Every chat this week:$/m);
-  assert.match(p.text(), /^By folder: {2}~\/code\/app 11%$/m);
+  assert.match(p.text(), lineOf(`By folder:  ${home('code', 'app')} 11%`));
   assert.match(p.text(), /^Outside Claude Code \(claude\.ai, the apps, other computers\): about 13%\. This is an estimate\.$/m);
   assert.match(p.text(), /^Last 4 weeks: to Dec 5 35% so far · to Nov 28 88%$/m);
   assert.doesNotMatch(p.text(), /Pro shows/);
