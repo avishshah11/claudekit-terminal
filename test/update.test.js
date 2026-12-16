@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { run } from '../lib/cli.js';
@@ -173,6 +173,28 @@ test('a rename that fails for a moment (Windows: the folder is open elsewhere) i
   };
   assert.throws(() => installApp(stuck, undefined, { rename: never, wait: () => {} }), { code: 'EPERM' });
   assert.deepEqual(readdirSync(stuck.CLAUDEKIT_HOME).filter((n) => n.startsWith('app.new')), [], 'staging cleaned up');
+  assert.equal(existsSync(join(stuck.CLAUDEKIT_HOME, 'app.lock')), false, 'the lock is let go after a failure too');
+});
+
+test('a setup that waited for another one\'s swap leaves the same version in place; a lock left by a dead setup is taken over', () => {
+  const { env } = tempHome();
+  installApp(env);
+  writeFileSync(join(appDir(env), 'mine.txt'), 'x');
+  // Another setup is mid-swap: it lets go after a few waits, having put the same version there.
+  const lock = join(env.CLAUDEKIT_HOME, 'app.lock');
+  mkdirSync(lock);
+  let waits = 0;
+  installApp(env, undefined, { wait: () => { waits += 1; if (waits === 3) rmSync(lock, { recursive: true, force: true }); } });
+  assert.equal(waits, 3);
+  assert.ok(existsSync(join(appDir(env), 'mine.txt')), 'not moved aside again');
+  assert.deepEqual(readdirSync(env.CLAUDEKIT_HOME).filter((n) => n.startsWith('app.')), []);
+  // A lock from a setup that died 31 s ago: taken over, and the copy is swapped as usual.
+  mkdirSync(lock);
+  const then = new Date(Date.now() - 31_000);
+  utimesSync(lock, then, then);
+  installApp(env, undefined, { wait: () => {} });
+  assert.equal(existsSync(join(appDir(env), 'mine.txt')), false);
+  assert.equal(existsSync(lock), false);
 });
 
 test('two setups installing the same version at once (two Claude Code sessions starting): every one succeeds', async () => {
