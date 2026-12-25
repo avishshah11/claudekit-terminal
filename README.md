@@ -6,19 +6,19 @@ Your Claude Code limits, alerts and chat history in one free command.
 Opus 5.5 · ctx 45% │ 5h 71% +3% · resets 3:10 PM · out ~2:40 PM │ week 41% · Thu 9:00 AM · ~13%/day
 ```
 
-**In Claude Code:**
-
-```
-/plugin install claudekit --marketplace avishshah11/claudekit-terminal
-```
-
-**Or in any terminal:**
+**In any terminal:**
 
 ```bash
 npx claudekit-terminal setup
 ```
 
-Your limits show in Claude Code's status line after its first reply. Undo it all with `npx claudekit-terminal remove`.
+**Or in Claude Code, as a plugin** (Claude Code 2.1.275 or newer):
+
+```
+/plugin install claudekit --marketplace avishshah11/claudekit-terminal
+```
+
+Your limits show in Claude Code's status line after its first reply, on Claude Pro, Max or Ultra. Undo it all with `npx claudekit-terminal remove`.
 
 - **Know where you stand.** Your 5-hour and weekly limits, when each resets, what this prompt cost, a daily budget, and when you'll run out at your pace. The numbers come from Claude Code itself: ClaudeKit never reads your Claude login.
 - **Get told, not surprised.** A desktop alert when Claude finishes or needs you, and at 70% and 90% of a limit, on macOS, Windows and Linux.
@@ -26,6 +26,8 @@ Your limits show in Claude Code's status line after its first reply. Undo it all
 - **Carry the work on.** `/ck-handoff` saves a Handoff Brief before a limit cuts you off, and `/ck-recall` brings what past chats said into this one.
 
 Open source (MIT). No account, zero dependencies, Node.js 18 or newer. It's the terminal side of the [ClaudeKit browser extension](https://claudekit.app/get?utm_source=github&utm_medium=readme), and one Pro licence covers both.
+
+Setup keeps its own copy in `~/.claudekit/app`, updates itself only to versions that have been on npm for 3 days (off: `CLAUDEKIT_NO_UPDATE=1`), and never reads your Claude login.
 
 Sends anonymous usage counts (never your chats or code); turn them off with `npx claudekit-terminal telemetry off` or `DO_NOT_TRACK=1`. See [Privacy](#privacy).
 
@@ -95,7 +97,7 @@ Setup keeps its own copy in `~/.claudekit/app` (fast, no global install), saves 
 | `alert on (free once)` | At a limit: your one free "Claude is back" is set (with Pro: `alert on`). Once it's used, a free line may say `alert: claudekit-terminal pro` here, once a week at most. These drop first when the window is narrow |
 | `Claude Code deletes 2 chats ≤3d` | Claude Code deletes chats older than `cleanupPeriodDays` (30 days by default) without a word. This says when some are due within 3 days and aren't in your backup, for an hour, once a day at most. `usage` says it too, once a day |
 
-Limits show for Claude Pro, Max and Ultra plans, after the first reply in a session. With an API key you see the model and context only.
+Limits show for Claude Pro, Max and Ultra plans, after the first reply in a session. With an API key, or on a Team or Enterprise seat, Claude Code passes no limits, so you see the model and context only.
 
 **Layouts** (`claudekit-terminal line <name>`):
 

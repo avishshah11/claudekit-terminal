@@ -390,3 +390,24 @@ test('pro: the checkout counts are sent before the wait, so a Ctrl+C during the 
   assert.ok(sentBefore.includes('upgrade_open:pro_command'), JSON.stringify(sentBefore));
   assert.ok(sentBefore.includes('checkout_start:yearly'), JSON.stringify(sentBefore));
 });
+
+// Jan 1, 2027 00:00 IST: the checkout's 7 free days follow the price.
+test('offer line: from Jan 1, 2027 00:00 IST it adds the checkout\'s 7 free days, never before', async () => {
+  const { CHECKOUT_TRIAL_FROM, CHECKOUT_TRIAL_LINE, checkoutTrialLine, offerLine } = await import('../lib/pro.js');
+  const SWITCH = Date.parse('2026-12-31T18:30:00Z');
+  assert.equal(Date.parse(CHECKOUT_TRIAL_FROM), SWITCH);
+  assert.equal(CHECKOUT_TRIAL_LINE, 'Pro comes with 7 days free at checkout. Cancel within 7 days and you pay nothing.');
+  assert.ok(CHECKOUT_TRIAL_LINE.length < 160);
+  assert.doesNotMatch(CHECKOUT_TRIAL_LINE, /no card|nothing to cancel|starts by itself|turns off by itself/i);
+  assert.equal(checkoutTrialLine(null, SWITCH - 1000), '');
+  assert.equal(checkoutTrialLine(null, SWITCH), CHECKOUT_TRIAL_LINE);
+  // The backend's change time leads while it sends one.
+  const later = { priceChange: { at: '2027-01-15T18:30:00.000Z' } };
+  assert.equal(checkoutTrialLine(later, SWITCH + 1000), '');
+  assert.equal(checkoutTrialLine(later, Date.parse('2027-01-15T18:30:00Z')), CHECKOUT_TRIAL_LINE);
+  // Before: the holiday line as it was; after: the new prices and the 7 days.
+  const holiday = { yearlyOffer: { name: 'Holiday price', priceCents: 2000, endsAt: '2026-12-31T18:29:59.000Z' }, prices: { yearlyCents: 2800, monthlyCents: 400 }, priceChange: { at: '2026-12-31T18:30:00.000Z' } };
+  assert.equal(offerLine(holiday, SWITCH - 60_000), 'Holiday price: $20 for your first year (then $28/year), until Dec 31. Or $4/month.');
+  assert.equal(offerLine({ prices: { yearlyCents: 2900, monthlyCents: 1000 } }, SWITCH + 60_000), `$29/year or $10/month. ${CHECKOUT_TRIAL_LINE}`);
+  assert.equal(offerLine(null, SWITCH + 60_000), `See prices at claudekit.app/pricing. ${CHECKOUT_TRIAL_LINE}`);
+});
